@@ -1973,6 +1973,41 @@
       margin: 3px 0;
       word-break: break-word;
     }
+
+    .desk-mini-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 3px;
+      margin-top: 4px;
+    }
+    .zone-mini-btn {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      color: var(--muted);
+      border-radius: 6px;
+      padding: 2px 5px;
+      font-size: 9.5px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .zone-mini-btn:hover,
+    .zone-mini-btn:active {
+      border-color: var(--accent-2);
+      color: var(--text);
+    }
+    .zone-mini-btn.play {
+      border-color: var(--ok);
+      color: var(--ok);
+    }
+    .zone-mini-btn.hold {
+      border-color: var(--warn);
+      color: var(--warn);
+    }
+    .zone-mini-btn.trash {
+      border-color: var(--pink);
+      color: var(--pink);
+    }
+
     .desk-card-foot {
       display: flex;
       align-items: center;
@@ -4098,7 +4133,9 @@
       famChoice: "",
       famBought: false,
       pickerTarget: null, // "hand_pool" | "hand_all" | "table" | null
-      pickerQuery: ""
+      replaceHandIdx: null,
+      pickerQuery: "",
+      openZoneList: null // "discard" | "library" | null
     };
 
     window.setSoloPlayersCount = function(cnt) {
@@ -4129,12 +4166,20 @@
       renderCounterView();
     };
 
-    window.openSoloCardPicker = function(targetZone) {
-      if (soloDeskState.pickerTarget === targetZone) {
+    window.toggleSoloZoneList = function(zName) {
+      soloDeskState.openZoneList = soloDeskState.openZoneList === zName ? null : zName;
+      renderCounterView();
+    };
+
+    window.openSoloCardPicker = function(targetZone, replaceIdx) {
+      const slotIdx = typeof replaceIdx === "number" ? replaceIdx : null;
+      if (soloDeskState.pickerTarget === targetZone && soloDeskState.replaceHandIdx === slotIdx) {
         soloDeskState.pickerTarget = null;
+        soloDeskState.replaceHandIdx = null;
         soloDeskState.pickerQuery = "";
       } else {
         soloDeskState.pickerTarget = targetZone;
+        soloDeskState.replaceHandIdx = slotIdx;
         soloDeskState.pickerQuery = "";
       }
       renderCounterView();
@@ -4151,7 +4196,11 @@
     window.pickCardToZone = function(targetZone, encodedName) {
       const cardName = decodeURIComponent(encodedName);
       if (targetZone === "hand_pool" || targetZone === "hand_all" || targetZone === "hand") {
-        soloDeskState.hand.push(cardName);
+        if (typeof soloDeskState.replaceHandIdx === "number" && soloDeskState.replaceHandIdx >= 0 && soloDeskState.replaceHandIdx < soloDeskState.hand.length) {
+          soloDeskState.hand[soloDeskState.replaceHandIdx] = cardName;
+        } else {
+          soloDeskState.hand.push(cardName);
+        }
       } else if (targetZone === "table") {
         soloDeskState.tableCards.push(cardName);
         const entry = findEntryByName(cardName);
@@ -4163,13 +4212,31 @@
         }
       }
       soloDeskState.pickerTarget = null;
+      soloDeskState.replaceHandIdx = null;
       soloDeskState.pickerQuery = "";
       haptic("light");
       saveMatchState();
       renderCounterView();
     };
 
-    window.removeSoloTableCard = function(idx) {
+    window.moveHandCardToDiscard = function(idx) {
+      if (idx < 0 || idx >= soloDeskState.hand.length) return;
+      const [cardName] = soloDeskState.hand.splice(idx, 1);
+      if (soloDeskState.replaceHandIdx === idx) soloDeskState.replaceHandIdx = null;
+      soloDeskState.discard.push(cardName);
+      haptic("light");
+      renderCounterView();
+    };
+
+    window.removeSoloHandCard = function(idx) {
+      if (idx < 0 || idx >= soloDeskState.hand.length) return;
+      soloDeskState.hand.splice(idx, 1);
+      if (soloDeskState.replaceHandIdx === idx) soloDeskState.replaceHandIdx = null;
+      haptic("light");
+      renderCounterView();
+    };
+
+    window.moveTableCardToDiscard = function(idx) {
       if (idx < 0 || idx >= soloDeskState.tableCards.length) return;
       const [removed] = soloDeskState.tableCards.splice(idx, 1);
       if (removed) soloDeskState.discard.push(removed);
@@ -4177,8 +4244,37 @@
       renderCounterView();
     };
 
+    window.destroySoloCard = function(zone, idx, encodedName) {
+      const cardName = decodeURIComponent(encodedName);
+      if (zone === "hand" && idx >= 0 && idx < soloDeskState.hand.length) {
+        soloDeskState.hand.splice(idx, 1);
+      } else if (zone === "table" && idx >= 0 && idx < soloDeskState.tableCards.length) {
+        soloDeskState.tableCards.splice(idx, 1);
+      } else if (zone === "discard" && idx >= 0 && idx < soloDeskState.discard.length) {
+        soloDeskState.discard.splice(idx, 1);
+      }
+      // If card was counted in p.cards, remove 1 copy so deck & score stay 100% accurate
+      const p = matchState.players[0];
+      if (p.cards[cardName] && p.cards[cardName] > 0) {
+        p.cards[cardName] -= 1;
+        if (p.cards[cardName] <= 0) delete p.cards[cardName];
+      }
+      haptic("warning");
+      saveMatchState();
+      renderCatalog();
+      renderCounterView();
+      showToast(`🔥 Уничтожено: «${cardName}»`, false);
+    };
+
+    window.restoreDiscardToHand = function(discIdx) {
+      if (discIdx < 0 || discIdx >= soloDeskState.discard.length) return;
+      const [cardName] = soloDeskState.discard.splice(discIdx, 1);
+      soloDeskState.hand.push(cardName);
+      haptic("light");
+      renderCounterView();
+    };
+
     function getMyKnownDeckPool(p) {
-      // Starter pool + bought/added cards + chosen familiar
       const poolMap = {
         "Знак": 6,
         "Пшик": 3,
@@ -4193,10 +4289,55 @@
       return Object.entries(poolMap).map(([name, qty]) => ({ name, qty }));
     }
 
+    function computeFullDeckBreakdown(p) {
+      // Total deck = 10 starter cards + bought/added cards
+      const totalDeckCards = 10 + (p.cards ? Object.values(p.cards).reduce((s, q) => s + (q > 0 ? q : 0), 0) : 0);
+      const handCount = soloDeskState.hand.length;
+      const tableCount = soloDeskState.tableCards.length;
+      const discardCount = soloDeskState.discard.length;
+      const libraryCount = Math.max(0, totalDeckCards - handCount - tableCount - discardCount);
+
+      // Compute potential power & damage from hand + table right now
+      let handPower = 0;
+      let handDmg = 0;
+      let handHeal = 0;
+      let handDefenseCount = 0;
+      const typesInPlay = new Set();
+
+      for (const cName of [...soloDeskState.hand, ...soloDeskState.tableCards]) {
+        const entry = findEntryByName(cName);
+        if (!entry) continue;
+        typesInPlay.add(getCardBaseType(entry));
+        const oText = norm(entry.o || "");
+        const pwrM = oText.match(/([+-]?\d+)\s*мощ/i);
+        if (pwrM) handPower += Number(pwrM[1]);
+        const dmgM = oText.match(/(\d+)\s*урон/i);
+        if (dmgM) handDmg += Number(dmgM[1]);
+        const healM = oText.match(/накрути\s+(\d+)/i);
+        if (healM) handHeal += Number(healM[1]);
+        if (oText.includes("защита:")) handDefenseCount += 1;
+      }
+
+      return {
+        totalDeckCards,
+        handCount,
+        tableCount,
+        discardCount,
+        libraryCount,
+        handPower,
+        handDmg,
+        handHeal,
+        handDefenseCount,
+        typesCount: typesInPlay.size
+      };
+    }
+
     function buildSoloPickerResultsHtml(rawQ) {
       const target = soloDeskState.pickerTarget || "hand_pool";
+      const isReplacing = typeof soloDeskState.replaceHandIdx === "number";
       const q = norm((rawQ || "").trim());
       const p = matchState.players[0];
+      const actionBadge = target === "table" ? "+ на стол" : (isReplacing ? "заменить" : "+ в руку");
 
       if (target === "hand_pool") {
         const myPool = getMyKnownDeckPool(p).filter(item => !q || norm(item.name).includes(q));
@@ -4210,7 +4351,7 @@
           return `
             <div class="mini-result-item" onclick="pickCardToZone('hand_pool', '${enc}')">
               <span><strong>${escapeHtml(item.name)}</strong> <span style="color:var(--muted); font-size:11px;">(${escapeHtml(tStr)} • в пуле ${item.qty})</span></span>
-              <span class="badge-price">+ в руку</span>
+              <span class="badge-price">${actionBadge}</span>
             </div>
           `;
         }).join("");
@@ -4240,14 +4381,13 @@
         return `
           <div class="mini-result-item" onclick="pickCardToZone('${target}', '${enc}')">
             <span><strong>${escapeHtml(item.n)}</strong> <span style="color:var(--muted); font-size:11px;">(${escapeHtml(getCardBaseType(item))})</span></span>
-            <span class="badge-price">+ ${target === "table" ? "на стол" : "в руку"}${costShort ? ` • ${costShort}` : ""}</span>
+            <span class="badge-price">${actionBadge}${costShort ? ` • ${costShort}` : ""}</span>
           </div>
         `;
       }).join("");
     }
 
     function computeHandPlayOrder(handList, p, tMode) {
-      // Returns map: handIdx -> { badgeText: "1".."5" | "Оставить", isHold: bool, reason: string }
       const scored = handList.map((cName, idx) => {
         const entry = findEntryByName(cName);
         const oText = norm(entry ? entry.o : "");
@@ -4275,7 +4415,6 @@
             reason = "Лучше придержать для сброса/уничтожения";
           }
         } else if (hasDefense && !isAttack && pwrVal <= 1 && !hasDraw) {
-          // Defense card without attack in active turn: keep for opponent's turn unless needed for combo
           if (tMode === "defense" || p.hp <= 12) {
             hold = true;
             priority = 92;
@@ -4291,7 +4430,7 @@
           priority = 20;
           reason = "Добор карт — крутит руку до покупок и ударов";
         } else if (tMode === "heal") {
-          if (hasHeal || cType === "Тварь" && p.trait === "t3") {
+          if (hasHeal || (cType === "Тварь" && p.trait === "t3")) {
             priority = 25;
             reason = "Режим «Отхил»: лечение до проверок и лимита 25 HP";
           } else if (pwrVal > 0) {
@@ -4320,7 +4459,6 @@
             reason = "Аккуратный удар с контролем ответки";
           }
         } else {
-          // "smart"
           if (pwrVal > 0 && !isAttack) {
             priority = 30;
             reason = "Умный: сначала моща на покупки";
@@ -4359,6 +4497,7 @@
       const cardName = soloDeskState.hand[idx];
       if (!cardName) return;
       soloDeskState.hand.splice(idx, 1);
+      if (soloDeskState.replaceHandIdx === idx) soloDeskState.replaceHandIdx = null;
       soloDeskState.tableCards.push(cardName);
       const entry = findEntryByName(cardName);
       if (entry) {
@@ -4383,6 +4522,7 @@
       }
       soloDeskState.discard.push(...soloDeskState.hand);
       soloDeskState.tableCards = keepPerms;
+      soloDeskState.replaceHandIdx = null;
       p.turnPower = 0;
       const targetHand = p.hasCup ? 6 : 5;
       soloDeskState.hand = [];
@@ -4449,8 +4589,17 @@
       const tactics = generateSmartTactics(p, remainPool);
       const allFamiliars = entries.filter(e => norm(e.c).includes("фамильяр"));
       const myKnownPool = getMyKnownDeckPool(p);
-      const totalDeckApprox = 10 + sc.totalCardsCount;
+      const zInfo = computeFullDeckBreakdown(p);
       const orderMap = computeHandPlayOrder(soloDeskState.hand, p, tMode);
+
+      const handStrategyTips = [];
+      if (zInfo.handPower > 0 || zInfo.handDmg > 0) {
+        handStrategyTips.push(`⚡ Потенциал руки/стола: ~+${zInfo.handPower} мощи и ~${zInfo.handDmg} урона${zInfo.handHeal > 0 ? `, +${zInfo.handHeal} отхила` : ""}.`);
+      }
+      if (zInfo.handDefenseCount > 0) {
+        handStrategyTips.push(`🛡️ Защитных карт в руке/столе: ${zInfo.handDefenseCount} шт. — сверяйся с бейджем «Оставить» под режим «${tMode}».`);
+      }
+      handStrategyTips.push(`📚 Контроль зон: всего ~${zInfo.totalDeckCards} карт (рука: ${zInfo.handCount}, стол: ${zInfo.tableCount}, сброс: ${zInfo.discardCount}, колода: ~${zInfo.libraryCount}).`);
 
       const renderDeskCardTile = (cName, idx, mode) => {
         const entry = findEntryByName(cName);
@@ -4459,11 +4608,20 @@
         const priceShort = entry && entry.p ? entry.p.split("/")[0].trim() : "";
         const enc = encodeURIComponent(cName);
         const ord = mode === "hand" ? orderMap[idx] : null;
-        const actionBtn = mode === "hand"
-          ? `<button type="button" class="pwr-chip-btn" onclick="event.stopPropagation(); playSoloHandCard(${idx})">На стол</button>`
-          : `<button type="button" class="pwr-chip-btn reset" onclick="event.stopPropagation(); removeSoloTableCard(${idx})" title="Убрать со стола">✕</button>`;
+        const isEditingSlot = mode === "hand" && soloDeskState.replaceHandIdx === idx;
+        const zoneButtons = mode === "hand"
+          ? `<div class="desk-mini-actions">
+               <button type="button" class="zone-mini-btn play" onclick="event.stopPropagation(); playSoloHandCard(${idx})">На стол</button>
+               <button type="button" class="zone-mini-btn hold" onclick="event.stopPropagation(); moveHandCardToDiscard(${idx})">В сброс</button>
+               <button type="button" class="zone-mini-btn ${isEditingSlot ? "play" : ""}" onclick="event.stopPropagation(); openSoloCardPicker('hand_pool', ${idx})">↺ Замена</button>
+               <button type="button" class="zone-mini-btn trash" onclick="event.stopPropagation(); destroySoloCard('hand', ${idx}, '${enc}')">🔥 Убрать</button>
+             </div>`
+          : `<div class="desk-mini-actions">
+               <button type="button" class="zone-mini-btn hold" onclick="event.stopPropagation(); moveTableCardToDiscard(${idx})">В сброс</button>
+               <button type="button" class="zone-mini-btn trash" onclick="event.stopPropagation(); destroySoloCard('table', ${idx}, '${enc}')">🔥 Уничтожить</button>
+             </div>`;
         return `
-          <div class="desk-mini-card ${suitCls}" onclick="openCardInspector(decodeURIComponent('${enc}'))">
+          <div class="desk-mini-card ${suitCls}" style="${isEditingSlot ? "border-color:var(--accent);" : ""}" onclick="openCardInspector(decodeURIComponent('${enc}'))">
             <div>
               <div class="desk-card-top">
                 <span class="desk-card-type">${escapeHtml(typeStr)}</span>
@@ -4472,9 +4630,11 @@
               <div class="desk-card-name">${escapeHtml(cName)}</div>
               ${ord && ord.reason ? `<div class="desk-hint-sub">${escapeHtml(ord.reason)}</div>` : ""}
             </div>
-            <div class="desk-card-foot">
-              <span>${escapeHtml(priceShort)}</span>
-              ${actionBtn}
+            <div>
+              <div class="desk-card-foot">
+                <span>${escapeHtml(priceShort)}</span>
+              </div>
+              ${zoneButtons}
             </div>
           </div>
         `;
@@ -4482,9 +4642,54 @@
 
       const pickerOpen = soloDeskState.pickerTarget !== null;
       const pickerIsPool = soloDeskState.pickerTarget === "hand_pool";
+      const isReplacingSlot = typeof soloDeskState.replaceHandIdx === "number";
       const pickerZoneLabel = soloDeskState.pickerTarget === "table"
         ? "на стол"
-        : (pickerIsPool ? "в руку из твоих карт" : "в руку из всей базы");
+        : (isReplacingSlot
+            ? `для замены слота №${soloDeskState.replaceHandIdx + 1} в руке`
+            : (pickerIsPool ? "в руку из твоих карт" : "в руку из всей базы"));
+
+      let zoneDrawerHtml = "";
+      if (soloDeskState.openZoneList === "discard") {
+        zoneDrawerHtml = `
+          <div style="background:var(--surface-2); border:1px solid var(--border); border-radius:10px; padding:8px; margin-top:8px;">
+            <div style="display:flex; justify-content:space-between; align-items:center; font-size:11.5px; font-weight:700; margin-bottom:5px;">
+              <span>🗑️ Сброс (${soloDeskState.discard.length}) — нажми «В руку»</span>
+              <button type="button" class="remove-x-btn" onclick="toggleSoloZoneList(null)">✕</button>
+            </div>
+            ${soloDeskState.discard.length ? `
+              <div style="display:grid; gap:4px; max-height:140px; overflow-y:auto;">
+                ${soloDeskState.discard.map((dName, dIdx) => `
+                  <div class="mini-result-item">
+                    <span><strong>${escapeHtml(dName)}</strong></span>
+                    <div style="display:flex; gap:4px;">
+                      <button type="button" class="zone-mini-btn play" onclick="restoreDiscardToHand(${dIdx})">+ В руку</button>
+                      <button type="button" class="zone-mini-btn trash" onclick="destroySoloCard('discard', ${dIdx}, '${encodeURIComponent(dName)}')">🔥</button>
+                    </div>
+                  </div>
+                `).join("")}
+              </div>
+            ` : `<div style="font-size:11.5px; color:var(--muted);">Сброс пуст.</div>`}
+          </div>
+        `;
+      } else if (soloDeskState.openZoneList === "library") {
+        zoneDrawerHtml = `
+          <div style="background:var(--surface-2); border:1px solid var(--border); border-radius:10px; padding:8px; margin-top:8px;">
+            <div style="display:flex; justify-content:space-between; align-items:center; font-size:11.5px; font-weight:700; margin-bottom:5px;">
+              <span>📚 Твой пул колоды (~${zInfo.totalDeckCards} карт)</span>
+              <button type="button" class="remove-x-btn" onclick="toggleSoloZoneList(null)">✕</button>
+            </div>
+            <div style="display:grid; gap:3px; max-height:140px; overflow-y:auto; font-size:11.5px;">
+              ${myKnownPool.map(item => `
+                <div style="display:flex; justify-content:space-between; padding:3px 4px; border-bottom:1px dashed var(--border);">
+                  <span>${escapeHtml(item.name)}</span>
+                  <strong>${item.qty} шт.</strong>
+                </div>
+              `).join("")}
+            </div>
+          </div>
+        `;
+      }
 
       return `
         <div class="solo-desk-shell">
@@ -4583,9 +4788,15 @@
 
               ${pickerOpen ? `
                 <div style="background:var(--surface-2); border:1px solid var(--accent); border-radius:11px; padding:8px 9px; margin-bottom:9px;">
-                  <div style="display:flex; justify-content:space-between; align-items:center; font-size:11.5px; font-weight:700; margin-bottom:6px;">
-                    <span>Выбери карту для добавления ${pickerZoneLabel}:</span>
-                    <button type="button" class="remove-x-btn" onclick="openSoloCardPicker(null)">✕</button>
+                  <div style="display:flex; justify-content:space-between; align-items:center; gap:6px; font-size:11.5px; font-weight:700; margin-bottom:6px; flex-wrap:wrap;">
+                    <span>Выбери карту ${pickerZoneLabel}:</span>
+                    <div style="display:flex; gap:4px; align-items:center;">
+                      ${soloDeskState.pickerTarget !== "table" ? `
+                        <button type="button" class="pwr-chip-btn ${pickerIsPool ? "active" : ""}" onclick="openSoloCardPicker('hand_pool', soloDeskState.replaceHandIdx)">Мои карты</button>
+                        <button type="button" class="pwr-chip-btn ${soloDeskState.pickerTarget === "hand_all" ? "active" : ""}" onclick="openSoloCardPicker('hand_all', soloDeskState.replaceHandIdx)">Вся база</button>
+                      ` : ""}
+                      <button type="button" class="remove-x-btn" onclick="openSoloCardPicker(null)">✕</button>
+                    </div>
                   </div>
                   <input
                     type="search"
@@ -4648,10 +4859,15 @@
                   <button type="button" class="quick-card-btn" onclick="modDeckCard(0, encodeURIComponent('Вялая палочка'), 1)">+ Палочка (−1)</button>
                   <button type="button" class="quick-card-btn" onclick="modDeckCard(0, encodeURIComponent('Шальная магия'), 1)">+ Шальная (+1)</button>
                 </div>
-                <div class="pile-stack-box" style="margin-top:8px;">
-                  <span>🗑️ Сброс: <strong>${soloDeskState.discard.length}</strong> карт</span>
-                  <span>📚 Колода: <strong>~${Math.max(0, totalDeckApprox - soloDeskState.hand.length - soloDeskState.discard.length)}</strong></span>
+                <div class="pile-stack-box" style="margin-top:8px; cursor:pointer;" onclick="toggleSoloZoneList('discard')">
+                  <span>🗑️ Сброс: <strong>${zInfo.discardCount}</strong> карт</span>
+                  <span>${soloDeskState.openZoneList === "discard" ? "▴" : "▾"}</span>
                 </div>
+                <div class="pile-stack-box" style="margin-top:5px; cursor:pointer;" onclick="toggleSoloZoneList('library')">
+                  <span>📚 Колода: <strong>~${zInfo.libraryCount}</strong> (всего ~${zInfo.totalDeckCards})</span>
+                  <span>${soloDeskState.openZoneList === "library" ? "▴" : "▾"}</span>
+                </div>
+                ${zoneDrawerHtml}
               </div>
             </div>
           </div>
@@ -4664,18 +4880,18 @@
                 <div class="analyst-metric-lbl">Счёт (штраф −${sc.deathPenalty + sc.wandsPenalty})</div>
               </div>
               <div class="analyst-metric">
-                <div class="analyst-metric-val">~${totalDeckApprox} карт</div>
-                <div class="analyst-metric-lbl">В колоде (куплено ${sc.totalCardsCount})</div>
+                <div class="analyst-metric-val">~${zInfo.totalDeckCards} карт</div>
+                <div class="analyst-metric-lbl">Колода ${zInfo.libraryCount} • Сброс ${zInfo.discardCount}</div>
               </div>
               <div class="analyst-metric">
-                <div class="analyst-metric-val">${soloDeskState.playersCount} чел.</div>
-                <div class="analyst-metric-lbl">Легенд: Вум + ${cfg.legends}</div>
+                <div class="analyst-metric-val">${zInfo.handCount} в руке</div>
+                <div class="analyst-metric-lbl">На столе ${zInfo.tableCount} • ${soloDeskState.playersCount} чел.</div>
               </div>
             </div>
 
             <div class="tactics-box" style="margin-top:0;">
               <div class="tactics-head">
-                <span class="tactics-title">💡 Аналитик и советы</span>
+                <span class="tactics-title">💡 Аналитик руки, колоды и сброса</span>
                 <span class="pro-badge">4 РЕЖИМА</span>
               </div>
               <div class="tactic-mode-pills">
@@ -4685,6 +4901,7 @@
                 <button type="button" class="tactic-mode-btn ${tMode === "smart" ? "active" : ""}" onclick="setPlayerTacticMode(0, 'smart')">🧠 Умный</button>
               </div>
               <ul class="tactics-list">
+                ${handStrategyTips.map(tip => `<li>${escapeHtml(tip)}</li>`).join("")}
                 ${tactics.map(tip => `<li>${escapeHtml(tip)}</li>`).join("")}
               </ul>
             </div>
