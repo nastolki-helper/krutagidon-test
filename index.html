@@ -1160,8 +1160,9 @@
       background: var(--surface);
       border: 1px solid var(--border);
       color: var(--text);
-      border-radius: 8px;
-      padding: 5px 8px;
+      border-radius: 9px;
+      padding: 7px 10px;
+      min-height: 32px;
       font-size: 12px;
       font-weight: 800;
       cursor: pointer;
@@ -1426,9 +1427,10 @@
       gap: 8px;
       background: var(--surface);
       border: 1px solid var(--border);
-      border-radius: 8px;
-      padding: 6px 9px;
-      font-size: 12.5px;
+      border-radius: 10px;
+      padding: 10px 12px;
+      min-height: 42px;
+      font-size: 13px;
       cursor: pointer;
     }
 
@@ -1895,7 +1897,7 @@
 
     .desk-hand-grid {
       display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(112px, 1fr));
+      grid-template-columns: repeat(2, minmax(0, 1fr));
       gap: 7px;
     }
 
@@ -2003,18 +2005,19 @@
     }
 
     .desk-mini-actions {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 3px;
-      margin-top: 4px;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 5px;
+      margin-top: 6px;
     }
     .zone-mini-btn {
       background: var(--surface);
       border: 1px solid var(--border);
       color: var(--muted);
-      border-radius: 6px;
-      padding: 2px 5px;
-      font-size: 9.5px;
+      border-radius: 8px;
+      padding: 6px 8px;
+      min-height: 30px;
+      font-size: 11px;
       font-weight: 700;
       cursor: pointer;
     }
@@ -4493,7 +4496,7 @@
         const cType = entry ? getCardBaseType(entry) : "";
         const isPerm = norm(entry ? entry.c : "").includes("постоянка") || oText.includes("постоянка:");
         const hasDefense = oText.includes("защита:");
-        const hasDraw = oText.includes("возьми") || oText.includes("бери");
+        const hasDraw = (oText.includes("возьми") || oText.includes("бери")) && !oText.includes("если он от этого подох");
         const hasHeal = oText.includes("накрути");
         const isAttack = oText.includes("атака:");
         const isTrash = cName === "Пшик" || cName === "Вялая палочка";
