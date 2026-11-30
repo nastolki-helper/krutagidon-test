@@ -229,6 +229,54 @@
       flex-shrink: 0;
     }
 
+
+    .header-right-group {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-shrink: 0;
+      position: relative;
+    }
+
+    .visits-7d-btn {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      color: var(--muted);
+      border-radius: 10px;
+      padding: 6px 8px;
+      font-size: 11px;
+      font-weight: 700;
+      cursor: pointer;
+      white-space: nowrap;
+      line-height: 1.2;
+      transition: border-color 0.15s ease, color 0.15s ease;
+    }
+    .visits-7d-btn:hover,
+    .visits-7d-btn:active {
+      border-color: var(--accent);
+      color: var(--text);
+    }
+
+    .visits-popover {
+      position: fixed;
+      top: 54px;
+      right: 12px;
+      z-index: 70;
+      max-width: 270px;
+      background: var(--surface-3);
+      border: 1px solid var(--border);
+      color: var(--text);
+      border-radius: 12px;
+      padding: 9px 11px;
+      font-size: 12px;
+      line-height: 1.38;
+      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.45);
+      display: none;
+    }
+    .visits-popover.open {
+      display: block;
+    }
+
     .theme-btn {
       background: var(--surface);
       border: 1px solid var(--border);
@@ -1499,6 +1547,29 @@
       letter-spacing: 0.04em;
     }
 
+
+    .tactic-mode-pills {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 5px;
+      margin-bottom: 8px;
+    }
+    .tactic-mode-btn {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      color: var(--muted);
+      border-radius: 8px;
+      padding: 4px 8px;
+      font-size: 11px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .tactic-mode-btn.active {
+      background: var(--pro);
+      border-color: var(--pro);
+      color: #ffffff;
+    }
+
     .tactics-list {
       margin: 0;
       padding-left: 16px;
@@ -1536,8 +1607,10 @@
     .toast {
       position: fixed;
       left: 50%;
-      bottom: calc(76px + env(safe-area-inset-bottom, 0px));
-      transform: translateX(-50%) translateY(90px);
+      bottom: calc(86px + env(safe-area-inset-bottom, 0px));
+      opacity: 0;
+      pointer-events: none;
+      transform: translateX(-50%) translateY(200%);
       background: var(--surface-3);
       border: 1px solid var(--ok);
       color: var(--text);
@@ -1555,6 +1628,8 @@
     }
 
     .toast.show {
+      opacity: 1;
+      pointer-events: auto;
       transform: translateX(-50%) translateY(0);
     }
 
@@ -2183,8 +2258,14 @@
       <span class="chevron">▾</span>
     </button>
 
-    <button type="button" class="theme-btn" id="themeBtn">🎨 Тема</button>
+    <div class="header-right-group">
+      <button type="button" class="visits-7d-btn" id="visits7dBtn" onclick="toggleVisitsPopover()" title="Посещения за 7 дней">7д: —</button>
+      <button type="button" class="theme-btn" id="themeBtn">🎨 Тема</button>
+    </div>
   </header>
+  <div class="visits-popover" id="visitsPopover">
+    Посещения в приложение за последние 7 дней (учитывается 1 визит на сессию, без накрутки при обновлении страницы).
+  </div>
 
   <main class="container">
     <nav class="tabs-bar" role="tablist">
@@ -2731,6 +2812,7 @@
         hasRlyeh: false,
         deathTokens: [],
         cards: {},
+        tacticMode: "smart",
         manualAdj: 0
       };
     }
@@ -2754,6 +2836,9 @@
       const savedState = JSON.parse(localStorage.getItem(STATE_KEY) || "null");
       if (savedState && Array.isArray(savedState.players) && savedState.players.length === 5) {
         matchState = savedState;
+        matchState.players.forEach(pl => {
+          if (!pl.tacticMode) pl.tacticMode = "smart";
+        });
       }
     } catch (_) {}
 
@@ -3187,6 +3272,59 @@
       }
     } catch (_) {}
 
+
+    const VISITS_7D_KEY = "krutagidon_visits_7d_v1";
+    const VISITS_SESSION_KEY = "krutagidon_visit_sess_v1";
+
+    window.toggleVisitsPopover = function() {
+      const pop = document.getElementById("visitsPopover");
+      if (!pop) return;
+      pop.classList.toggle("open");
+    };
+
+    document.addEventListener("click", function(e) {
+      const pop = document.getElementById("visitsPopover");
+      const btn = document.getElementById("visits7dBtn");
+      if (!pop || !btn) return;
+      if (!pop.contains(e.target) && !btn.contains(e.target)) {
+        pop.classList.remove("open");
+      }
+    });
+
+    function init7dVisitCounter() {
+      const btn = document.getElementById("visits7dBtn");
+      if (!btn) return;
+
+      const now = Date.now();
+      const sevenDaysMs = 7 * 24 * 60 * 60 * 1000;
+      const sessionMs = 30 * 60 * 1000;
+
+      let timestamps = [];
+      try {
+        const raw = JSON.parse(localStorage.getItem(VISITS_7D_KEY) || "[]");
+        if (Array.isArray(raw)) {
+          timestamps = raw.filter(ts => typeof ts === "number" && (now - ts) <= sevenDaysMs);
+        }
+      } catch (_) {}
+
+      let lastSess = 0;
+      try {
+        lastSess = Number(sessionStorage.getItem(VISITS_SESSION_KEY) || "0");
+      } catch (_) {}
+
+      const isNewSession = (now - lastSess) > sessionMs;
+      if (isNewSession) {
+        timestamps.push(now);
+        try {
+          sessionStorage.setItem(VISITS_SESSION_KEY, String(now));
+          localStorage.setItem(VISITS_7D_KEY, JSON.stringify(timestamps));
+        } catch (_) {}
+      }
+
+      const localCount = Math.max(1, timestamps.length);
+      btn.textContent = "7д: " + localCount;
+    }
+
     function syncTgColors() {
       if (window.Telegram && window.Telegram.WebApp) {
         const bg = getComputedStyle(document.body).getPropertyValue("--bg").trim();
@@ -3413,8 +3551,46 @@
       }
     }
 
+
+    window.setPlayerTacticMode = function(idx, mode) {
+      if (!matchState.players[idx]) return;
+      matchState.players[idx].tacticMode = mode;
+      saveMatchState();
+      renderCounterView();
+    };
+
     function generateSmartTactics(p, remainPool) {
-      const tips = [];
+      const tMode = p.tacticMode || "smart";
+      const modeTips = [];
+      const statsPre = analyzeDeckStats(p);
+      const totalDeckCards = 10 + statsPre.totalCardsCount;
+
+      if (tMode === "defense") {
+        modeTips.push("🛡️ Режим «Оборона»: держи Защиту на руку после конца хода, не оставляя её в свой ход «про запас», и следи за числом атак (1 Защита = 1 удар).");
+        if (statsPre.typeCounts["Место"] + statsPre.typeCounts["Сокровище"] > 0) {
+          modeTips.push("🏰 Постоянки и щиты в колоде помогают переживать чужие ходы и не отдавать врагу лишние смерти и Кубок.");
+        }
+      } else if (tMode === "attack") {
+        modeTips.push("⚔️ Режим «Атака»: сначала кидай слабые атаки или карты без урона, чтобы выманить вражескую Защиту до главного удара.");
+        if (p.hp <= 10) {
+          modeTips.push("🔥 На низких HP (" + p.hp + " HP) проверяй, не добивает ли тебя ответка — если нет, смело иди в размен и забирай Кубок.");
+        }
+      } else if (tMode === "heal") {
+        modeTips.push("💚 Режим «Отхил»: потолок жизней — 25 HP, лишнее накручивание сверх 25 сгорает; следи, чтобы лечение шло до проверки «хилее/могучее».");
+        if (statsPre.directHealCards === 0 && p.trait !== "t3") {
+          modeTips.push("🩹 В колоде пока мало прямых эффектов «накрути жизни» — ищи карты с лечением или «Шестёрочку».");
+        }
+      } else {
+        // "smart": context-aware based on open pool, deck size & HP
+        const lateGame = matchState.mode === "group" && remainPool <= 2;
+        if (lateGame) {
+          modeTips.push("🧠 Режим «Умный» (ближе к финалу, осталось " + remainPool + " ЖДК): смещай фокус на звёздочки ПО, Легенды и Вялые палочки врагу — долгий разгон может не успеть.");
+        } else {
+          modeTips.push("🧠 Режим «Умный»: в колоде ~" + totalDeckCards + " карт (с учётом старта) — чисти Пшики/Вялые палочки, чтобы быстрее крутить ключевые связки.");
+        }
+      }
+
+      const tips = [...modeTips];
       const stats = analyzeDeckStats(p);
       const { cardNames, typeCounts, uniqueByType, creatureVpSum, trait3HealTotal, healMultiplier } = stats;
 
@@ -3536,7 +3712,7 @@
         tips.push("Выбери своё свойство колдуна выше и добавляй купленные карты — здесь появятся точные расчёты и подсказки по твоей колоде.");
       }
 
-      return tips.slice(0, 5);
+      return tips.slice(0, 6);
     }
 
     // Counter View Actions
@@ -3924,7 +4100,13 @@
                 <div class="tactics-box">
                   <div class="tactics-head">
                     <span class="tactics-title">💡 Тактик по твоей колоде</span>
-                    <span class="pro-badge">PRO • ПРЕВЬЮ</span>
+                    <span class="pro-badge">4 РЕЖИМА</span>
+                  </div>
+                  <div class="tactic-mode-pills">
+                    <button type="button" class="tactic-mode-btn ${(p.tacticMode || "smart") === "defense" ? "active" : ""}" onclick="setPlayerTacticMode(${idx}, 'defense')">🛡️ Оборона</button>
+                    <button type="button" class="tactic-mode-btn ${(p.tacticMode || "smart") === "attack" ? "active" : ""}" onclick="setPlayerTacticMode(${idx}, 'attack')">⚔️ Атака</button>
+                    <button type="button" class="tactic-mode-btn ${(p.tacticMode || "smart") === "heal" ? "active" : ""}" onclick="setPlayerTacticMode(${idx}, 'heal')">💚 Отхил</button>
+                    <button type="button" class="tactic-mode-btn ${(p.tacticMode || "smart") === "smart" ? "active" : ""}" onclick="setPlayerTacticMode(${idx}, 'smart')">🧠 Умный</button>
                   </div>
                   <ul class="tactics-list">
                     ${tactics.map(tip => `<li>${escapeHtml(tip)}</li>`).join("")}
@@ -3941,7 +4123,8 @@
     let guidePlayersCount = 2;
     window.setGuidePlayers = function(cnt) {
       guidePlayersCount = cnt;
-      renderGuideSetup();
+      init7dVisitCounter();
+    renderGuideSetup();
     };
 
     function renderGuideSetup() {
