@@ -1974,6 +1974,34 @@
       word-break: break-word;
     }
 
+
+    .buy-dest-pills {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 4px;
+      margin-bottom: 6px;
+    }
+    .buy-dest-btn {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      color: var(--muted);
+      border-radius: 7px;
+      padding: 3px 7px;
+      font-size: 10.5px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .buy-dest-btn.active {
+      background: var(--ok-soft);
+      border-color: var(--ok);
+      color: var(--ok);
+    }
+    .buy-dest-btn.topdeck.active {
+      background: var(--warn-soft);
+      border-color: var(--warn);
+      color: var(--warn);
+    }
+
     .desk-mini-actions {
       display: flex;
       flex-wrap: wrap;
@@ -4129,10 +4157,12 @@
       playersCount: 2,
       hand: ["Знак", "Знак", "Знак", "Пшик", "Палочка"],
       tableCards: [],
-      discard: ["Знак", "Знак", "Пшик", "Пшик"],
+      discard: [],
+      topdeckQueue: [],
       famChoice: "",
       famBought: false,
-      pickerTarget: null, // "hand_pool" | "hand_all" | "table" | null
+      pickerTarget: null, // "hand_pool" | "hand_all" | "table" | "buy" | null
+      buyDest: "discard", // "discard" | "topdeck" | "hand"
       replaceHandIdx: null,
       pickerQuery: "",
       openZoneList: null // "discard" | "library" | null
@@ -4191,6 +4221,49 @@
       if (listEl) {
         listEl.innerHTML = buildSoloPickerResultsHtml(val);
       }
+    };
+
+
+    window.setSoloBuyDest = function(dest) {
+      soloDeskState.buyDest = dest;
+      const listEl = document.getElementById("soloPickerList");
+      if (listEl) listEl.innerHTML = buildSoloPickerResultsHtml(soloDeskState.pickerQuery || "");
+      renderCounterView();
+    };
+
+    window.buySoloCardToDest = function(encodedName) {
+      const cardName = decodeURIComponent(encodedName);
+      const p = matchState.players[0];
+      p.cards[cardName] = (p.cards[cardName] || 0) + 1;
+
+      const entry = findEntryByName(cardName);
+      const cost = entry ? getCardCost(entry.p) : null;
+      if (cost !== null && cost > 0 && (p.turnPower || 0) >= cost) {
+        p.turnPower = Math.max(0, (p.turnPower || 0) - cost);
+      }
+
+      const dest = soloDeskState.buyDest || "discard";
+      let destMsg = "в сброс";
+      if (dest === "topdeck") {
+        soloDeskState.topdeckQueue.push(cardName);
+        destMsg = "наверх колоды";
+      } else if (dest === "hand") {
+        soloDeskState.hand.push(cardName);
+        destMsg = "в руку";
+      } else {
+        soloDeskState.discard.push(cardName);
+        destMsg = "в сброс";
+      }
+
+      lastAddedAction = { playerIdx: 0, cardName };
+      soloDeskState.pickerTarget = null;
+      soloDeskState.replaceHandIdx = null;
+      soloDeskState.pickerQuery = "";
+      haptic("medium");
+      saveMatchState();
+      renderCatalog();
+      renderCounterView();
+      showToast(`🛒 «${cardName}» → ${destMsg} (${computePlayerScore(p).total} ПО)`, true);
     };
 
     window.pickCardToZone = function(targetZone, encodedName) {
@@ -4283,9 +4356,6 @@
       for (const [cName, qty] of Object.entries(p.cards || {})) {
         if (qty > 0) poolMap[cName] = (poolMap[cName] || 0) + qty;
       }
-      if (soloDeskState.famChoice && !poolMap[soloDeskState.famChoice]) {
-        poolMap[soloDeskState.famChoice] = 1;
-      }
       return Object.entries(poolMap).map(([name, qty]) => ({ name, qty }));
     }
 
@@ -4295,6 +4365,7 @@
       const handCount = soloDeskState.hand.length;
       const tableCount = soloDeskState.tableCards.length;
       const discardCount = soloDeskState.discard.length;
+      const topdeckCount = (soloDeskState.topdeckQueue || []).length;
       const libraryCount = Math.max(0, totalDeckCards - handCount - tableCount - discardCount);
 
       // Compute potential power & damage from hand + table right now
@@ -4324,6 +4395,7 @@
         tableCount,
         discardCount,
         libraryCount,
+        topdeckCount,
         handPower,
         handDmg,
         handHeal,
@@ -4352,6 +4424,33 @@
             <div class="mini-result-item" onclick="pickCardToZone('hand_pool', '${enc}')">
               <span><strong>${escapeHtml(item.name)}</strong> <span style="color:var(--muted); font-size:11px;">(${escapeHtml(tStr)} • в пуле ${item.qty})</span></span>
               <span class="badge-price">${actionBadge}</span>
+            </div>
+          `;
+        }).join("");
+      }
+
+      if (target === "buy") {
+        const buyPool = entries.filter(e => {
+          if (!isPlayableCard(e)) return false;
+          const c = norm(e.c);
+          if (c.includes("затравка") && !norm(e.n).includes("шальн")) return false;
+          if (!q) return true;
+          return norm(e.n + " " + e.c + " " + e.p + " " + e.o + " " + e.k).includes(q);
+        }).slice(0, 14);
+
+        if (!buyPool.length) {
+          return '<div style="font-size:12px; color:var(--muted); padding:6px 2px;">Карта не найдена</div>';
+        }
+        const destBadge = soloDeskState.buyDest === "topdeck"
+          ? "наверх колоды"
+          : (soloDeskState.buyDest === "hand" ? "в руку" : "в сброс");
+        return buyPool.map(item => {
+          const enc = encodeURIComponent(item.n);
+          const costVal = getCardCost(item.p);
+          return `
+            <div class="mini-result-item" onclick="buySoloCardToDest('${enc}')">
+              <span><strong>${escapeHtml(item.n)}</strong> <span style="color:var(--muted); font-size:11px;">(${escapeHtml(getCardBaseType(item))}${costVal !== null ? ` • ${costVal}⚡` : ""})</span></span>
+              <span class="badge-price">Купить → ${destBadge}</span>
             </div>
           `;
         }).join("");
@@ -4414,57 +4513,67 @@
             priority = 95;
             reason = "Лучше придержать для сброса/уничтожения";
           }
-        } else if (hasDefense && !isAttack && pwrVal <= 1 && !hasDraw) {
+        } else if (hasDefense && !isAttack && pwrVal <= 2 && !hasDraw) {
           if (tMode === "defense" || p.hp <= 12) {
             hold = true;
             priority = 92;
             reason = "Оставь в руке — пригодится для защиты в ход соперника";
           } else {
             priority = 68;
-            reason = "Можно сыграть за ресурс или оставить на защиту";
+            reason = "Даёт ресурс или остаётся на защиту в чужой ход";
           }
         } else if (isPerm) {
           priority = 10;
           reason = "Сначала на стол — усилит последующие карты хода";
         } else if (hasDraw) {
           priority = 20;
-          reason = "Добор карт — крутит руку до покупок и ударов";
+          reason = "Добор карт — обновляет руку до покупок и ударов";
+        } else if (cType === "Фамильяр") {
+          priority = 46;
+          reason = isAttack ? "Фамильяр: сперва карты типа/сброса, затем удар" : "Фамильяр: ресурс + Защита в чужой ход";
         } else if (tMode === "heal") {
           if (hasHeal || (cType === "Тварь" && p.trait === "t3")) {
             priority = 25;
-            reason = "Режим «Отхил»: лечение до проверок и лимита 25 HP";
+            reason = "Отхил до проверок и лимита 25 HP";
           } else if (pwrVal > 0) {
             priority = 38;
             reason = "Набор мощи";
           } else {
             priority = 55;
+            reason = "Розыгрыш по ситуации";
           }
         } else if (tMode === "attack") {
           if (isAttack && pwrVal <= 1) {
             priority = 28;
-            reason = "Режим «Атака»: слабый удар первым, чтобы выманить Защиту";
+            reason = "Слабый удар первым — выманить Защиту";
           } else if (pwrVal > 0 && !isAttack) {
             priority = 32;
             reason = "Сначала моща и разгон хода";
           } else if (isAttack) {
             priority = 45;
-            reason = "Основной удар после разгона и проверки Защиты";
+            reason = "Основной удар после разгона";
+          } else {
+            reason = "Вспомогательный эффект хода";
           }
         } else if (tMode === "defense") {
           if (pwrVal > 0) {
             priority = 30;
-            reason = "Режим «Оборона»: моща для покупок без лишнего риска";
+            reason = "Моща на покупки без лишнего риска";
           } else if (isAttack) {
             priority = 52;
             reason = "Аккуратный удар с контролем ответки";
+          } else {
+            reason = "Вспомогательный эффект хода";
           }
         } else {
           if (pwrVal > 0 && !isAttack) {
             priority = 30;
-            reason = "Умный: сначала моща на покупки";
+            reason = "Сначала моща на покупки";
           } else if (isAttack) {
             priority = 44;
-            reason = "Умный: розыгрыш атаки";
+            reason = "Розыгрыш атаки";
+          } else {
+            reason = "Розыгрыш эффекта";
           }
         }
 
@@ -4679,6 +4788,11 @@
               <span>📚 Твой пул колоды (~${zInfo.totalDeckCards} карт)</span>
               <button type="button" class="remove-x-btn" onclick="toggleSoloZoneList(null)">✕</button>
             </div>
+            ${(soloDeskState.topdeckQueue || []).length ? `
+              <div style="font-size:11px; color:var(--warn); margin-bottom:5px;">
+                ⬆️ Отмечено наверх колоды: <strong>${soloDeskState.topdeckQueue.map(escapeHtml).join(", ")}</strong>
+              </div>
+            ` : ""}
             <div style="display:grid; gap:3px; max-height:140px; overflow-y:auto; font-size:11.5px;">
               ${myKnownPool.map(item => `
                 <div style="display:flex; justify-content:space-between; padding:3px 4px; border-bottom:1px dashed var(--border);">
@@ -4780,6 +4894,7 @@
               <div class="desk-zone-head">
                 <span>🃏 Рука (${soloDeskState.hand.length}) — порядок 1..5 / «Оставить»</span>
                 <div style="display:flex; gap:5px; flex-wrap:wrap;">
+                  <button type="button" class="pwr-chip-btn ${soloDeskState.pickerTarget === "buy" ? "active" : ""}" onclick="openSoloCardPicker('buy')">🛒 Купить карту</button>
                   <button type="button" class="pwr-chip-btn ${pickerIsPool ? "active" : ""}" onclick="openSoloCardPicker('hand_pool')">+ Из моих карт (${myKnownPool.length})</button>
                   <button type="button" class="pwr-chip-btn ${soloDeskState.pickerTarget === "hand_all" ? "active" : ""}" onclick="openSoloCardPicker('hand_all')">+ Вся база</button>
                   <button type="button" class="pwr-chip-btn" onclick="endSoloDeskTurn()">Конец хода</button>
@@ -4789,15 +4904,22 @@
               ${pickerOpen ? `
                 <div style="background:var(--surface-2); border:1px solid var(--accent); border-radius:11px; padding:8px 9px; margin-bottom:9px;">
                   <div style="display:flex; justify-content:space-between; align-items:center; gap:6px; font-size:11.5px; font-weight:700; margin-bottom:6px; flex-wrap:wrap;">
-                    <span>Выбери карту ${pickerZoneLabel}:</span>
+                    <span>${soloDeskState.pickerTarget === "buy" ? "Покупка — куда положить карту:" : `Выбери карту ${pickerZoneLabel}:`}</span>
                     <div style="display:flex; gap:4px; align-items:center;">
-                      ${soloDeskState.pickerTarget !== "table" ? `
+                      ${soloDeskState.pickerTarget !== "table" && soloDeskState.pickerTarget !== "buy" ? `
                         <button type="button" class="pwr-chip-btn ${pickerIsPool ? "active" : ""}" onclick="openSoloCardPicker('hand_pool', soloDeskState.replaceHandIdx)">Мои карты</button>
                         <button type="button" class="pwr-chip-btn ${soloDeskState.pickerTarget === "hand_all" ? "active" : ""}" onclick="openSoloCardPicker('hand_all', soloDeskState.replaceHandIdx)">Вся база</button>
                       ` : ""}
                       <button type="button" class="remove-x-btn" onclick="openSoloCardPicker(null)">✕</button>
                     </div>
                   </div>
+                  ${soloDeskState.pickerTarget === "buy" ? `
+                    <div class="buy-dest-pills">
+                      <button type="button" class="buy-dest-btn ${soloDeskState.buyDest === "discard" ? "active" : ""}" onclick="setSoloBuyDest('discard')">🗑️ В сброс (обычно)</button>
+                      <button type="button" class="buy-dest-btn topdeck ${soloDeskState.buyDest === "topdeck" ? "active" : ""}" onclick="setSoloBuyDest('topdeck')">⬆️ Наверх колоды (свойство/Нипутю)</button>
+                      <button type="button" class="buy-dest-btn ${soloDeskState.buyDest === "hand" ? "active" : ""}" onclick="setSoloBuyDest('hand')">🃏 В руку</button>
+                    </div>
+                  ` : "" }
                   <input
                     type="search"
                     class="mini-search-input"
