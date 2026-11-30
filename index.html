@@ -1829,6 +1829,186 @@
     }
   
 
+
+    .solo-desk-shell {
+      display: grid;
+      gap: 10px;
+    }
+
+    .solo-top-hud {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 15px;
+      padding: 11px 12px;
+    }
+
+    .solo-top-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-bottom: 8px;
+    }
+
+    .solo-pcount-bar {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    .solo-table-main {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 10px;
+    }
+
+    @media (min-width: 680px) {
+      .solo-table-main {
+        grid-template-columns: 1.45fr 0.85fr;
+        align-items: start;
+      }
+    }
+
+    .desk-zone-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 10px 11px;
+    }
+
+    .desk-zone-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 8px;
+      font-size: 12px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+      color: var(--muted);
+    }
+
+    .desk-hand-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(112px, 1fr));
+      gap: 7px;
+    }
+
+    .desk-mini-card {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-left: 3px solid var(--accent);
+      border-radius: 10px;
+      padding: 7px 8px;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      min-height: 76px;
+      transition: transform 0.1s ease, border-color 0.15s ease;
+    }
+    .desk-mini-card:hover,
+    .desk-mini-card:active {
+      transform: translateY(-1px);
+      border-color: var(--accent-2);
+    }
+    .desk-mini-card.suit-starter { border-left-color: #d97706; }
+    .desk-mini-card.suit-spell { border-left-color: #ef4444; }
+    .desk-mini-card.suit-wizard { border-left-color: #3b82f6; }
+    .desk-mini-card.suit-creature { border-left-color: #10b981; }
+    .desk-mini-card.suit-treasure { border-left-color: #8b5cf6; }
+    .desk-mini-card.suit-place { border-left-color: #ec4899; }
+    .desk-mini-card.suit-legend { border-left-color: #f43f5e; }
+    .desk-mini-card.suit-familiar { border-left-color: #14b8a6; }
+    .desk-mini-card.suit-curse { border-left-color: #84cc16; }
+
+    .desk-card-type {
+      font-size: 9.5px;
+      font-weight: 700;
+      color: var(--muted);
+      line-height: 1.1;
+    }
+    .desk-card-name {
+      font-size: 12px;
+      font-weight: 800;
+      color: var(--text);
+      line-height: 1.2;
+      margin: 3px 0;
+      word-break: break-word;
+    }
+    .desk-card-foot {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 4px;
+      font-size: 10px;
+      font-weight: 700;
+      color: var(--accent-2);
+    }
+
+    .desk-side-stack {
+      display: grid;
+      gap: 9px;
+    }
+
+    .pile-stack-box {
+      background: var(--surface-2);
+      border: 1px dashed var(--border);
+      border-radius: 11px;
+      padding: 8px 10px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 12px;
+    }
+
+    .solo-analyst-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 11px 12px;
+    }
+
+    .analyst-metrics-row {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+      margin-bottom: 9px;
+    }
+    .analyst-metric {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      padding: 6px 8px;
+      text-align: center;
+    }
+    .analyst-metric-val {
+      font-size: 13.5px;
+      font-weight: 800;
+      color: var(--accent-2);
+    }
+    .analyst-metric-lbl {
+      font-size: 10.5px;
+      color: var(--muted);
+    }
+
+    .card-inspect-modal {
+      width: 100%;
+      max-width: 440px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 16px;
+      max-height: 82vh;
+      overflow-y: auto;
+    }
+
     .zone-pills-row {
       display: flex;
       flex-wrap: wrap;
@@ -2526,6 +2706,12 @@
   <div class="toast" id="toastEl">
     <span id="toastText">Добавлено</span>
     <button type="button" class="toast-undo" id="toastUndoBtn" onclick="undoLastAdd()">Отменить</button>
+  </div>
+
+
+  <!-- CARD INSPECTOR MODAL (FOR DESK CARDS) -->
+  <div class="modal-backdrop center" id="cardInspectModal" onclick="if(event.target===this)closeCardInspector()">
+    <div class="card-inspect-modal" id="cardInspectBody"></div>
   </div>
 
   <!-- RESET CONFIRMATION MODAL -->
@@ -3502,6 +3688,8 @@
       const healMultiplier = shestyerochkaCount > 0 ? Math.pow(2, shestyerochkaCount) : 1;
       const trait3HealTotal = creatureVpSum * healMultiplier;
 
+      const totalCards = Object.values(p.cards).reduce((s, q) => s + (q > 0 ? q : 0), 0);
+
       return {
         cardNames,
         typeCounts,
@@ -3511,7 +3699,8 @@
         healMultiplier,
         shestyerochkaCount,
         cheapMarketCount,
-        directHealCards
+        directHealCards,
+        totalCards
       };
     }
 
@@ -3868,6 +4057,362 @@
       }).join("");
     }
 
+
+    let soloDeskState = {
+      playersCount: 2,
+      hand: ["Знак", "Знак", "Знак", "Пшик", "Палочка"],
+      tableCards: [],
+      discard: ["Знак", "Знак", "Пшик", "Пшик"],
+      famChoice: "",
+      famBought: false,
+      extraDraw: 0
+    };
+
+    window.setSoloPlayersCount = function(cnt) {
+      soloDeskState.playersCount = cnt;
+      matchState.count = cnt;
+      matchState.pool = SETUP_BY_PLAYERS[cnt].pool;
+      saveMatchState();
+      renderCounterView();
+    };
+
+    window.setSoloFamChoice = function(val) {
+      soloDeskState.famChoice = val;
+      if (!val) soloDeskState.famBought = false;
+      renderCounterView();
+    };
+
+    window.toggleSoloFamBought = function() {
+      if (!soloDeskState.famChoice) return;
+      soloDeskState.famBought = !soloDeskState.famBought;
+      const p = matchState.players[0];
+      if (soloDeskState.famBought) {
+        p.cards[soloDeskState.famChoice] = (p.cards[soloDeskState.famChoice] || 0) + 1;
+      } else if (p.cards[soloDeskState.famChoice]) {
+        p.cards[soloDeskState.famChoice] -= 1;
+        if (p.cards[soloDeskState.famChoice] <= 0) delete p.cards[soloDeskState.famChoice];
+      }
+      saveMatchState();
+      renderCounterView();
+    };
+
+    window.playSoloHandCard = function(idx) {
+      const cardName = soloDeskState.hand[idx];
+      if (!cardName) return;
+      soloDeskState.hand.splice(idx, 1);
+      const entry = findEntryByName(cardName);
+      const isPerm = entry && (norm(entry.c).includes("постоянка") || norm(entry.o).includes("постоянка:"));
+      if (isPerm) {
+        soloDeskState.tableCards.push(cardName);
+      } else {
+        soloDeskState.tableCards.push(cardName);
+      }
+      if (entry) {
+        const pwrMatch = (entry.o || "").match(/([+-]?\d+)\s*мощ/i);
+        if (pwrMatch) {
+          matchState.players[0].turnPower = Math.max(0, (matchState.players[0].turnPower || 0) + Number(pwrMatch[1]));
+        }
+      }
+      haptic("light");
+      saveMatchState();
+      renderCounterView();
+    };
+
+    window.drawSoloDeskCards = function(count) {
+      for (let i = 0; i < count; i++) {
+        if (soloDeskState.hand.length >= 8) break;
+        const pool = ["Знак", "Палочка", "Пшик", "Мегафистинг!", "Абракадабрадор", "Двойняшки", "Огнище", "Парево"];
+        const pick = pool[(soloDeskState.hand.length + soloDeskState.discard.length + i) % pool.length];
+        soloDeskState.hand.push(pick);
+      }
+      haptic("light");
+      renderCounterView();
+    };
+
+    window.endSoloDeskTurn = function() {
+      const p = matchState.players[0];
+      const keepPerms = [];
+      for (const cName of soloDeskState.tableCards) {
+        const entry = findEntryByName(cName);
+        const isPerm = entry && (norm(entry.c).includes("постоянка") || norm(entry.o).includes("постоянка:"));
+        if (isPerm) keepPerms.push(cName);
+        else soloDeskState.discard.push(cName);
+      }
+      soloDeskState.discard.push(...soloDeskState.hand);
+      soloDeskState.tableCards = keepPerms;
+      p.turnPower = 0;
+      const targetHand = p.hasCup ? 6 : 5;
+      soloDeskState.hand = [];
+      for (let i = 0; i < targetHand; i++) {
+        const fromDisc = soloDeskState.discard.pop();
+        soloDeskState.hand.push(fromDisc || (i < 3 ? "Знак" : (i === 3 ? "Палочка" : "Пшик")));
+      }
+      if (p.hasCup && soloDeskState.hand.length > 5) {
+        const dIdx = soloDeskState.hand.findIndex(x => x === "Пшик" || x === "Вялая палочка");
+        const [dropped] = soloDeskState.hand.splice(dIdx !== -1 ? dIdx : 0, 1);
+        soloDeskState.discard.push(dropped);
+      }
+      haptic("medium");
+      saveMatchState();
+      renderCounterView();
+      showToast("Ход завершён: сброс обновлён, рука добрана", false);
+    };
+
+    window.openCardInspector = function(cardName) {
+      const modal = document.getElementById("cardInspectModal");
+      const body = document.getElementById("cardInspectBody");
+      if (!modal || !body) return;
+      const entry = findEntryByName(cardName) || {
+        n: cardName,
+        c: "Карта Крутагидона",
+        p: "",
+        o: "Описание карты в базе.",
+        d: "Нажмите кнопку «+ В счёт», чтобы учесть карту в колоде и очках.",
+        e: "",
+        t: ""
+      };
+      const enc = encodeURIComponent(entry.n);
+      body.innerHTML = `
+        <div class="modal-head">
+          <h3 class="modal-title">${escapeHtml(entry.n)}</h3>
+          <button type="button" class="close-btn" onclick="closeCardInspector()">✕</button>
+        </div>
+        <div class="card-meta-row" style="margin-bottom:10px;">
+          <span class="badge-type">${escapeHtml(entry.c)}</span>
+          ${entry.p ? `<span class="badge-price">${escapeHtml(entry.p)}</span>` : ""}
+        </div>
+        <div class="card-body" style="display:grid; margin-top:0; padding-top:0; border-top:none;">
+          ${entry.o ? `<div class="detail-block orig"><div class="detail-label">Текст карты / Суть</div><div>${escapeHtml(entry.o)}</div></div>` : ""}
+          ${entry.d ? `<div class="detail-block"><div class="detail-label">Как работает</div><div>${escapeHtml(entry.d)}</div></div>` : ""}
+          ${entry.e ? `<div class="detail-block warn"><div class="detail-label">Частые ошибки и нюансы</div><div>${escapeHtml(entry.e)}</div></div>` : ""}
+          ${entry.t ? `<div class="detail-block tactic"><div class="detail-label">Тактика на двоих</div><div>${escapeHtml(entry.t)}</div></div>` : ""}
+        </div>
+        <div class="sim-action-row">
+          <button type="button" class="sim-primary-btn ok" onclick="addCardToPlayer(0, decodeURIComponent('${enc}')); closeCardInspector();">+ В мою колоду</button>
+          <button type="button" class="sim-sec-btn" onclick="closeCardInspector()">Закрыть</button>
+        </div>
+      `;
+      modal.classList.add("open");
+    };
+
+    window.closeCardInspector = function() {
+      const modal = document.getElementById("cardInspectModal");
+      if (modal) modal.classList.remove("open");
+    };
+
+    function renderSoloDeskView(p, sc, stats, remainPool) {
+      const cfg = SETUP_BY_PLAYERS[soloDeskState.playersCount];
+      const traitObj = WIZARD_TRAITS.find(t => t.id === p.trait) || WIZARD_TRAITS[0];
+      const tactics = generateSmartTactics(p, remainPool);
+      const allFamiliars = entries.filter(e => norm(e.c).includes("фамильяр"));
+      const totalDeckApprox = 10 + sc.totalCardsCount;
+
+      const renderDeskCardTile = (cName, idx, mode) => {
+        const entry = findEntryByName(cName);
+        const typeStr = entry ? getCardBaseType(entry) : "Карта";
+        const suitCls = getSuitClass(entry ? entry.c : cName);
+        const priceShort = entry && entry.p ? entry.p.split("/")[0].trim() : "";
+        const enc = encodeURIComponent(cName);
+        const actionBtn = mode === "hand"
+          ? `<button type="button" class="pwr-chip-btn" onclick="event.stopPropagation(); playSoloHandCard(${idx})">На стол</button>`
+          : "";
+        return `
+          <div class="desk-mini-card ${suitCls}" onclick="openCardInspector(decodeURIComponent('${enc}'))">
+            <div class="desk-card-type">${escapeHtml(typeStr)}</div>
+            <div class="desk-card-name">${escapeHtml(cName)}</div>
+            <div class="desk-card-foot">
+              <span>${escapeHtml(priceShort)}</span>
+              ${actionBtn}
+            </div>
+          </div>
+        `;
+      };
+
+      return `
+        <div class="solo-desk-shell">
+          <!-- TOP: HP, CUP, R'LYEH, DEATH TOKENS & TRAIT -->
+          <div class="solo-top-hud">
+            <div class="solo-top-bar">
+              <div class="name-edit-wrap" style="max-width:240px;">
+                <span>🧙</span>
+                <input
+                  type="text"
+                  class="player-name-input"
+                  value="${escapeHtml(p.name)}"
+                  placeholder="Твоё имя..."
+                  oninput="renamePlayer(0, this.value)"
+                />
+              </div>
+              <div class="solo-pcount-bar">
+                <span>Игроков:</span>
+                ${[2, 3, 4, 5].map(cnt => `
+                  <button type="button" class="gp-btn ${soloDeskState.playersCount === cnt ? "active" : ""}" style="width:26px;height:26px;font-size:12px;" onclick="setSoloPlayersCount(${cnt})">${cnt}</button>
+                `).join("")}
+                <span>• ЖДК: <strong>${cfg.pool}</strong></span>
+              </div>
+              <div class="vp-summary-badge">${sc.total} ПО</div>
+            </div>
+
+            <div class="hp-block-wrap">
+              <div class="hp-row" style="padding:0; background:transparent;">
+                <div class="hp-val-box">
+                  <span class="hp-big font-display">${p.hp}</span>
+                  <span class="hp-lbl">HP / 25</span>
+                </div>
+                <div class="hp-btns-inline">
+                  <button type="button" class="hp-btn" onclick="modHp(0, -5)">−5</button>
+                  <button type="button" class="hp-btn" onclick="modHp(0, -1)">−1</button>
+                  <button type="button" class="hp-btn" onclick="modHp(0, 1)">+1</button>
+                  <button type="button" class="hp-btn" onclick="modHp(0, 5)">+5</button>
+                </div>
+                <button type="button" class="death-trigger-btn" onclick="registerDeath(0)">💀 Подох</button>
+              </div>
+              <div class="hp-meter-track">
+                <div class="hp-meter-fill ${p.hp <= 6 ? "low" : (p.hp <= 13 ? "mid" : "")}" style="width:${Math.round((p.hp / 25) * 100)}%;"></div>
+              </div>
+            </div>
+
+            <div class="turn-power-bar">
+              <div class="turn-pwr-label">
+                <span>⚡ Мощь хода:</span>
+                <span class="turn-pwr-val">${p.turnPower || 0}</span>
+              </div>
+              <div class="turn-pwr-btns">
+                <button type="button" class="pwr-chip-btn" onclick="modTurnPower(0, 1)">+1</button>
+                <button type="button" class="pwr-chip-btn" onclick="modTurnPower(0, 2)">+2</button>
+                <button type="button" class="pwr-chip-btn" onclick="modTurnPower(0, 3)">+3</button>
+                <button type="button" class="pwr-chip-btn reset" onclick="modTurnPower(0, 0)">Сброс</button>
+              </div>
+            </div>
+
+            <div class="buff-toggles-row">
+              <button type="button" class="toggle-pill-btn ${p.hasCup ? "active" : ""}" onclick="togglePlayerBuff(0, 'hasCup')">
+                🏆 Кубок
+              </button>
+              <button type="button" class="toggle-pill-btn ${p.hasRlyeh ? "active" : ""}" onclick="togglePlayerBuff(0, 'hasRlyeh')">
+                🗼 Р'льех
+              </button>
+              <select class="trait-select" style="width:auto; flex:1; min-width:170px; padding:5px 8px; font-size:11.5px;" onchange="setPlayerTrait(0, this.value)">
+                ${WIZARD_TRAITS.map(t => `<option value="${t.id}" ${p.trait === t.id ? "selected" : ""}>${escapeHtml(t.shortLabel)}</option>`).join("")}
+              </select>
+              <select class="trait-select" style="width:auto; flex:1; min-width:150px; padding:5px 8px; font-size:11.5px;" onchange="addDeathToken(0, this.value); this.value='';">
+                <option value="">+ ЖДК / дебаф (${p.deathTokens.length})</option>
+                ${DEATH_TOKENS.map(t => `<option value="${t.id}">${escapeHtml(t.label)}</option>`).join("")}
+              </select>
+            </div>
+
+            ${p.deathTokens.length ? `
+              <div class="active-tags-strip" style="margin-top:7px; margin-bottom:0;">
+                ${p.deathTokens.map((tid, tPos) => {
+                  const tok = DEATH_TOKENS.find(t => t.id === tid) || DEATH_TOKENS[0];
+                  return `<span class="status-tag ${tok.pink ? "debuff" : ""}" onclick="removeDeathToken(0, ${tPos})" style="cursor:pointer;">${escapeHtml(tok.short)} ✕</span>`;
+                }).join("")}
+              </div>
+            ` : ""}
+          </div>
+
+          <!-- CENTER: TABLETOP LAYOUT (HAND + TABLE + DISCARD + FAMILIAR + QUICK ADD) -->
+          <div class="solo-table-main">
+            <div class="desk-zone-card">
+              <div class="desk-zone-head">
+                <span>🃏 Рука (${soloDeskState.hand.length}) — нажми карту</span>
+                <div style="display:flex; gap:5px;">
+                  <button type="button" class="pwr-chip-btn" onclick="drawSoloDeskCards(1)">+1 карта</button>
+                  <button type="button" class="pwr-chip-btn" onclick="endSoloDeskTurn()">Конец хода</button>
+                </div>
+              </div>
+              <div class="desk-hand-grid">
+                ${soloDeskState.hand.map((cName, hIdx) => renderDeskCardTile(cName, hIdx, "hand")).join("")}
+              </div>
+
+              <div class="desk-zone-head" style="margin-top:12px;">
+                <span>⚡ На столе сейчас (${soloDeskState.tableCards.length})</span>
+                <button type="button" class="pwr-chip-btn reset" onclick="soloDeskState.tableCards=[]; renderCounterView();">Очистить стол</button>
+              </div>
+              ${soloDeskState.tableCards.length ? `
+                <div class="desk-hand-grid">
+                  ${soloDeskState.tableCards.map((cName, tIdx) => renderDeskCardTile(cName, tIdx, "table")).join("")}
+                </div>
+              ` : `<div style="font-size:12px; color:var(--muted);">Выложи карты из руки на стол — нажми на карту, чтобы прочитать правила.</div>`}
+            </div>
+
+            <div class="desk-side-stack">
+              <div class="desk-zone-card">
+                <div class="desk-zone-head"><span>🐾 Фамильяр (выбор)</span></div>
+                <select class="trait-select" style="font-size:12px;" onchange="setSoloFamChoice(this.value)">
+                  <option value="">Выбрать своего фамильяра...</option>
+                  ${allFamiliars.map(f => `<option value="${escapeHtml(f.n)}" ${soloDeskState.famChoice === f.n ? "selected" : ""}>${escapeHtml(f.n)}</option>`).join("")}
+                </select>
+                ${soloDeskState.famChoice ? `
+                  <div style="margin-top:7px; display:flex; align-items:center; justify-content:space-between; gap:6px;">
+                    <button type="button" class="pwr-chip-btn" onclick="openCardInspector(decodeURIComponent('${encodeURIComponent(soloDeskState.famChoice)}'))">📖 Правила</button>
+                    <button type="button" class="toggle-pill-btn ${soloDeskState.famBought ? "active" : ""}" onclick="toggleSoloFamBought()">
+                      ${soloDeskState.famBought ? "✓ Выкуплен (6⚡)" : "Купить за 6⚡"}
+                    </button>
+                  </div>
+                ` : ""}
+              </div>
+
+              <div class="desk-zone-card">
+                <div class="desk-zone-head"><span>📥 Добавить в колоду / счёт</span></div>
+                <input
+                  type="search"
+                  id="miniSearchInput-0"
+                  class="mini-search-input"
+                  placeholder="Найти карту для колоды..."
+                  value="${escapeHtml(miniSearchQueries[0] || "")}"
+                  oninput="onMiniSearchInput(0, this.value)"
+                />
+                <div class="mini-search-results" id="miniResults-0">${buildMiniSearchHtml(0, miniSearchQueries[0] || "")}</div>
+                <div class="quick-cards-bar">
+                  <button type="button" class="quick-card-btn" onclick="modDeckCard(0, encodeURIComponent('Вялая палочка'), 1)">+ Палочка (−1)</button>
+                  <button type="button" class="quick-card-btn" onclick="modDeckCard(0, encodeURIComponent('Шальная магия'), 1)">+ Шальная (+1)</button>
+                </div>
+                <div class="pile-stack-box" style="margin-top:8px;">
+                  <span>🗑️ Сброс: <strong>${soloDeskState.discard.length}</strong> карт</span>
+                  <span>📚 Колода: <strong>~${Math.max(0, totalDeckApprox - soloDeskState.hand.length - soloDeskState.discard.length)}</strong></span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- BOTTOM: PARTY ANALYST, HAND SUMMARY & TIPS -->
+          <div class="solo-analyst-card">
+            <div class="analyst-metrics-row">
+              <div class="analyst-metric">
+                <div class="analyst-metric-val">${sc.total} ПО</div>
+                <div class="analyst-metric-lbl">Счёт (штраф −${sc.deathPenalty + sc.wandsPenalty})</div>
+              </div>
+              <div class="analyst-metric">
+                <div class="analyst-metric-val">~${totalDeckApprox} карт</div>
+                <div class="analyst-metric-lbl">В колоде (куплено ${sc.totalCardsCount})</div>
+              </div>
+              <div class="analyst-metric">
+                <div class="analyst-metric-val">${soloDeskState.playersCount} чел.</div>
+                <div class="analyst-metric-lbl">Легенд: Вум + ${cfg.legends}</div>
+              </div>
+            </div>
+
+            <div class="tactics-box" style="margin-top:0;">
+              <div class="tactics-head">
+                <span class="tactics-title">💡 Аналитик и советы</span>
+                <span class="pro-badge">4 РЕЖИМА</span>
+              </div>
+              <div class="tactic-mode-pills">
+                <button type="button" class="tactic-mode-btn ${(p.tacticMode || "smart") === "defense" ? "active" : ""}" onclick="setPlayerTacticMode(0, 'defense')">🛡️ Оборона</button>
+                <button type="button" class="tactic-mode-btn ${(p.tacticMode || "smart") === "attack" ? "active" : ""}" onclick="setPlayerTacticMode(0, 'attack')">⚔️ Атака</button>
+                <button type="button" class="tactic-mode-btn ${(p.tacticMode || "smart") === "heal" ? "active" : ""}" onclick="setPlayerTacticMode(0, 'heal')">💚 Отхил</button>
+                <button type="button" class="tactic-mode-btn ${(p.tacticMode || "smart") === "smart" ? "active" : ""}" onclick="setPlayerTacticMode(0, 'smart')">🧠 Умный</button>
+              </div>
+              <ul class="tactics-list">
+                ${tactics.map(tip => `<li>${escapeHtml(tip)}</li>`).join("")}
+              </ul>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
     function renderCounterView() {
       const isSolo = matchState.mode === "solo";
       document.getElementById("modeSoloBtn").classList.toggle("active", isSolo);
@@ -3894,6 +4439,10 @@
       const hasLeader = !isSolo && scores.some(s => s.total !== 0) && scores.filter(s => s.total === maxScore).length === 1;
 
       const stack = document.getElementById("playersStack");
+      if (isSolo) {
+        stack.innerHTML = renderSoloDeskView(activePlayers[0], scores[0], analyzeDeckStats(activePlayers[0]), remainPool);
+        return;
+      }
       stack.innerHTML = activePlayers.map((p, idx) => {
         const sc = scores[idx];
         const stats = analyzeDeckStats(p);
