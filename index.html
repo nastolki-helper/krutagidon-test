@@ -6856,6 +6856,227 @@
     renderCounterView();
     renderTrainingTab();
     syncFromGoogleSheets();
+        // =========================================================
+    // LOCAL GAME ADVISOR & LOGIC AUDITOR (FOR index_2.html)
+    // =========================================================
+    const ADVISOR_MEMORY_KEY = "krutagidon_advisor_mem_v1";
+    let advisorMemory = { topics: {}, auditHistory: [] };
+    try {
+      const m = JSON.parse(localStorage.getItem(ADVISOR_MEMORY_KEY) || "null");
+      if (m && typeof m === "object") {
+        advisorMemory = {
+          topics: m.topics || {},
+          auditHistory: Array.isArray(m.auditHistory) ? m.auditHistory : []
+        };
+      }
+    } catch (_) {}
+
+    function saveAdvisorMemory() {
+      try {
+        localStorage.setItem(ADVISOR_MEMORY_KEY, JSON.stringify(advisorMemory));
+      } catch (_) {}
+    }
+
+    function detectQueryIntents(qNorm) {
+      const intents = [];
+      if (/(уничтож|чист|мусор|пшик|тонк)/.test(qNorm)) intents.push("destroy");
+      if (/(защит|щит|отбит|отраж|перенаправ)/.test(qNorm)) intents.push("defense");
+      if (/(атак|урон|доби|уби|кубок|приз)/.test(qNorm)) intents.push("attack");
+      if (/(леч|накрут|хил|25|жизн|hp)/.test(qNorm)) intents.push("heal");
+      if (/(постоянк|место|на стол)/.test(qNorm)) intents.push("permanent");
+      if (/(сброс|замеш|перетас|колод)/.test(qNorm)) intents.push("shuffle");
+      if (/(очк|по|финал|конец|ничья|побед)/.test(qNorm)) intents.push("scoring");
+      if (/(легенд|вум|группов)/.test(qNorm)) intents.push("legend");
+      if (/(беспредел|барахолк|рынок)/.test(qNorm)) intents.push("mayhem");
+      return intents;
+    }
+
+    window.askGameAdvisor = function(rawQuestion) {
+      const q = (rawQuestion || "").trim();
+      const outEl = document.getElementById("advisorOutput");
+      if (!outEl) return;
+
+      if (!q) {
+        outEl.innerHTML = `<div class="sim-feedback">Напиши вопрос по карте, механике или ситуации (например: <em>«Как работает Защита против групповой атаки?»</em> или <em>«Что посоветуешь по моей колоде?»</em>).</div>`;
+        return;
+      }
+
+      const qNorm = norm(q);
+      const intents = detectQueryIntents(qNorm);
+      intents.forEach(tag => {
+        advisorMemory.topics[tag] = (advisorMemory.topics[tag] || 0) + 1;
+      });
+      saveAdvisorMemory();
+
+      const tokens = qNorm.split(/[^а-яa-z0-9]+/).filter(w => w.length >= 3);
+      const scoredEntries = entries.map(item => {
+        const nameN = norm(item.n);
+        const bodyN = norm(item.c + " " + item.o + " " + item.d + " " + item.e + " " + item.t + " " + item.k);
+        let score = 0;
+        if (qNorm.includes(nameN) && nameN.length >= 3) score += 25;
+        tokens.forEach(tok => {
+          if (nameN.includes(tok)) score += 8;
+          if (bodyN.includes(tok)) score += 2;
+        });
+        intents.forEach(tag => {
+          if (tag === "destroy" && bodyN.includes("уничтож")) score += 4;
+          if (tag === "defense" && bodyN.includes("защит")) score += 4;
+          if (tag === "heal" && bodyN.includes("накрут")) score += 4;
+          if (tag === "permanent" && bodyN.includes("постоянк")) score += 4;
+          if (tag === "scoring" && bodyN.includes("победн")) score += 4;
+        });
+        return { item, score };
+      }).filter(x => x.score > 0).sort((a, b) => b.score - a.score);
+
+      if (!scoredEntries.length) {
+        outEl.innerHTML = `
+          <div class="sim-feedback bad">
+            <strong>В текущей базе файла пока нет точного совпадения на этот вопрос.</strong><br/>
+            Попробуй указать название карты или термин (например: <em>Защита, Постоянка, Беспредел, Замешивание, Подсчёт очков, Мышкинсон</em>).
+          </div>
+        `;
+        return;
+      }
+
+      const p = matchState.players[0];
+      const stats = analyzeDeckStats(p);
+      const topMatches = scoredEntries.slice(0, 3);
+      const primary = topMatches[0].item;
+
+      let contextNote = "";
+      if (p && Object.keys(p.cards || {}).length > 0) {
+        const hasInDeck = (p.cards[primary.n] || 0) > 0;
+        if (hasInDeck) {
+          contextNote = `📌 <strong>По твоей колоде:</strong> «${escapeHtml(primary.n)}» уже учтена у тебя (${p.cards[primary.n]} шт.) — сверяй её порядок с выбранным режимом.`;
+        } else if (norm(primary.o).includes("накрут") && stats.shestyerochkaCount > 0) {
+          contextNote = `💡 <strong>Синергия:</strong> у тебя есть «Шестёрочка», поэтому лечение с «${escapeHtml(primary.n)}» удвоится (в пределах лимита 25 HP).`;
+        } else if (getCardBaseType(primary) === "Тварь" && p.trait === "t3") {
+          contextNote = `💡 <strong>Синергия со свойством №3:</strong> за розыгрыш «${escapeHtml(primary.n)}» ты дополнительно получишь лечение равное её ПО.`;
+        }
+      }
+
+      const topTopic = Object.entries(advisorMemory.topics).sort((a, b) => b[1] - a[1])[0];
+      const adaptiveHint = topTopic && topTopic[1] >= 2
+        ? `<div style="font-size:11.5px; color:var(--muted); margin-top:6px;">🧠 Фокус сессии: чаще всего ты уточняешь тему «${escapeHtml(topTopic[0])}» — акцентирую эти нюансы.</div>`
+        : "";
+
+      outEl.innerHTML = `
+        <div class="sim-feedback good">
+          <div style="font-weight:800; font-size:14px; margin-bottom:4px;">📖 ${escapeHtml(primary.n)} <span style="font-weight:600; font-size:12px; color:var(--muted);">(${escapeHtml(primary.c)})</span></div>
+          ${primary.o ? `<div style="margin-bottom:6px;"><strong>Суть:</strong> ${escapeHtml(primary.o)}</div>` : ""}
+          ${primary.d ? `<div style="margin-bottom:6px;"><strong>Как работает:</strong> ${escapeHtml(primary.d)}</div>` : ""}
+          ${primary.e ? `<div style="margin-bottom:6px; color:var(--warn);"><strong>⚠️ Частая ошибка / нюанс:</strong> ${escapeHtml(primary.e)}</div>` : ""}
+          ${primary.t ? `<div style="margin-bottom:6px;"><strong>🎯 Совет:</strong> ${escapeHtml(primary.t)}</div>` : ""}
+          ${contextNote ? `<div style="margin-top:6px; padding-top:6px; border-top:1px dashed var(--border);">${contextNote}</div>` : ""}
+          ${topMatches.length > 1 ? `
+            <div style="margin-top:8px; padding-top:6px; border-top:1px dashed var(--border); font-size:12px;">
+              <strong>Ещё по теме в базе:</strong> ${topMatches.slice(1).map(m => escapeHtml(m.item.n)).join(" • ")}
+            </div>
+          ` : ""}
+          ${adaptiveHint}
+        </div>
+      `;
+    };
+
+    window.runLogicAudit = function() {
+      const outEl = document.getElementById("advisorOutput");
+      if (!outEl) return;
+      const issues = [];
+
+      const p = matchState.players[0];
+      const zInfo = computeFullDeckBreakdown(p);
+
+      if (p.hp < 0 || p.hp > 25) {
+        issues.push(`Жизни игрока (${p.hp}) вышли за допустимый диапазон 0..25 HP.`);
+      }
+      if (zInfo.handCount + zInfo.tableCount + zInfo.discardCount > zInfo.totalDeckCards) {
+        issues.push(`Несостыковка зон в «Только я»: карт в руке (${zInfo.handCount}), на столе (${zInfo.tableCount}) и в сбросе (${zInfo.discardCount}) больше общего числа карт в колоде (${zInfo.totalDeckCards}).`);
+      }
+
+      const orderMap = computeHandPlayOrder(soloDeskState.hand, p, p.tacticMode || "smart");
+      soloDeskState.hand.forEach((cName, idx) => {
+        const entry = findEntryByName(cName);
+        const ord = orderMap[idx];
+        if (!entry || !ord) return;
+        const oText = norm(entry.o);
+        const hasRealDraw = (oText.includes("возьми") || oText.includes("бери")) && !oText.includes("если он от этого подох");
+        if (ord.reason.includes("Добор карт") && !hasRealDraw) {
+          issues.push(`Порядок руки: карте «${cName}» указан «Добор карт», хотя безусловного добора в тексте карты нет.`);
+        }
+        if (ord.isHold && oText.includes("постоянка:")) {
+          issues.push(`Порядок руки: Постоянка «${cName}» помечена как «Оставить», хотя по правилам выгоднее выложить её на стол.`);
+        }
+      });
+
+      if (typeof duelState !== "undefined" && duelState) {
+        const bot = duelState.bot;
+        const you = duelState.you;
+        if (bot && (bot.hp < 0 || bot.hp > 25)) {
+          issues.push(`Дуэль с ботом: HP бота (${bot.hp}) вне диапазона 0..25.`);
+        }
+        if (you && (you.hp < 0 || you.hp > 25)) {
+          issues.push(`Дуэль с ботом: твои HP (${you.hp}) вне диапазона 0..25.`);
+        }
+        if (bot && bot.hasCup && you && you.hasCup) {
+          issues.push(`Дуэль с ботом: Кубок Крутагидона отмечен одновременно у обоих игроков.`);
+        }
+        if (Array.isArray(duelState.legends) && duelState.legends[0] && norm(duelState.legends[0].name).includes("вум") && duelState.legends[0].groupType !== "none") {
+          issues.push(`Дуэль с ботом: у стартовой Легенды «Вум» не должно быть групповой атаки.`);
+        }
+      }
+
+      advisorMemory.auditHistory.unshift({ ts: Date.now(), count: issues.length });
+      advisorMemory.auditHistory = advisorMemory.auditHistory.slice(0, 10);
+      saveAdvisorMemory();
+
+      if (!issues.length) {
+        outEl.innerHTML = `
+          <div class="sim-feedback good">
+            <strong>✅ Аудит логики пройден — противоречий не найдено!</strong><br/>
+            Проверены лимиты HP (0..25), зоны колоды (~${zInfo.totalDeckCards} карт), подсказки порядка руки (${soloDeskState.hand.length} карт) и состояние дуэли.
+          </div>
+        `;
+      } else {
+        outEl.innerHTML = `
+          <div class="sim-feedback bad">
+            <strong>🔍 Обнаружены расхождения (${issues.length}):</strong>
+            <ul style="margin:6px 0 0; padding-left:18px;">
+              ${issues.map(err => `<li style="margin-bottom:4px;">${escapeHtml(err)}</li>`).join("")}
+            </ul>
+          </div>
+        `;
+      }
+    };
+
+    (function mountAdvisorWidget() {
+      const trainPanel = document.getElementById("tab-train");
+      const trainView = document.getElementById("trainView");
+      if (!trainPanel || !trainView || document.getElementById("advisorBox")) return;
+
+      const box = document.createElement("div");
+      box.id = "advisorBox";
+      box.className = "arena-card";
+      box.style.marginTop = "10px";
+      box.innerHTML = `
+        <div class="tactics-head">
+          <span class="tactics-title">🧠 ИИ-Советник по игре и Аудит логики</span>
+          <span class="pro-badge">БАЗА + АНАЛИЗ</span>
+        </div>
+        <div style="display:flex; gap:6px; margin-bottom:7px;">
+          <input type="search" id="advisorInput" class="mini-search-input" placeholder="Спроси про карту, правило или связку..." onkeydown="if(event.key==='Enter')askGameAdvisor(this.value)" />
+          <button type="button" class="pwr-chip-btn" onclick="askGameAdvisor(document.getElementById('advisorInput').value)">Спросить</button>
+        </div>
+        <div class="quick-cards-bar" style="margin-top:0; margin-bottom:8px;">
+          <button type="button" class="quick-card-btn" onclick="askGameAdvisor('Как работает Защита против групповой атаки?')">🛡️ Защита от Легенды</button>
+          <button type="button" class="quick-card-btn" onclick="askGameAdvisor('Чем лучше чистить колоду от мусора?')">🔥 Чистка колоды</button>
+          <button type="button" class="quick-card-btn" onclick="askGameAdvisor('Когда работает Постоянка?')">🏰 Постоянки</button>
+          <button type="button" class="quick-card-btn" style="border-color:var(--warn); color:var(--warn);" onclick="runLogicAudit()">🔍 Проверить логику счётчика и бота</button>
+        </div>
+        <div id="advisorOutput"></div>
+      `;
+      trainPanel.insertBefore(box, trainView);
+    })();
+
   </script>
 </body>
 </html>
