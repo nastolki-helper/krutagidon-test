@@ -2514,6 +2514,153 @@
       margin-bottom: 4px;
     }
 
+
+    /* Game-specific Visual Palette: Paranormal Detective */
+    body[data-game="paranormal"] {
+      --bg: #0c0e17;
+      --surface: #151929;
+      --surface-2: #1e243b;
+      --surface-3: #272f4d;
+      --text: #eef2ff;
+      --muted: #94a3c4;
+      --accent: #38bdf8;
+      --accent-2: #7dd3fc;
+      --accent-soft: rgba(56, 189, 248, 0.16);
+      --header-bg: rgba(14, 18, 30, 0.95);
+    }
+    body[data-game="paranormal"][data-theme="minimal"] {
+      --bg: #f1f5f9;
+      --surface: #ffffff;
+      --surface-2: #e2e8f0;
+      --surface-3: #cbd5e1;
+      --text: #0f172a;
+      --muted: #475569;
+      --accent: #0284c7;
+      --accent-2: #0369a1;
+      --accent-soft: rgba(2, 132, 199, 0.12);
+      --header-bg: rgba(255, 255, 255, 0.95);
+    }
+
+    .game-thumb-emoji {
+      width: 100%;
+      height: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 21px;
+      background: linear-gradient(135deg, rgba(56, 189, 248, 0.25), rgba(168, 85, 247, 0.25));
+    }
+
+    .pd-grid-2 {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 9px;
+    }
+    @media (min-width: 560px) {
+      .pd-grid-2 {
+        grid-template-columns: 1fr 1fr;
+      }
+    }
+
+    .pd-clue-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-left: 4px solid var(--accent);
+      border-radius: 13px;
+      padding: 11px 12px;
+    }
+    .pd-clue-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      margin-bottom: 6px;
+    }
+    .pd-clue-title {
+      font-size: 13.5px;
+      font-weight: 800;
+      color: var(--text);
+    }
+    .pd-clue-sub {
+      font-size: 11px;
+      color: var(--muted);
+    }
+    .pd-input, .pd-textarea {
+      width: 100%;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      color: var(--text);
+      border-radius: 9px;
+      padding: 8px 10px;
+      font-size: 13px;
+      font-family: inherit;
+      outline: none;
+    }
+    .pd-input:focus, .pd-textarea:focus {
+      border-color: var(--accent);
+    }
+    .pd-textarea {
+      min-height: 54px;
+      resize: vertical;
+      margin-top: 6px;
+    }
+    .pd-status-pills {
+      display: flex;
+      gap: 4px;
+    }
+    .pd-st-btn {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      color: var(--muted);
+      border-radius: 7px;
+      padding: 3px 7px;
+      font-size: 11px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .pd-st-btn.active.guess {
+      background: var(--warn-soft);
+      border-color: var(--warn);
+      color: var(--warn);
+    }
+    .pd-st-btn.active.confirmed {
+      background: var(--ok-soft);
+      border-color: var(--ok);
+      color: var(--ok);
+    }
+
+    .pd-method-chip {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 8px 10px;
+      cursor: pointer;
+    }
+    .pd-method-chip.used {
+      border-color: var(--accent);
+      background: var(--accent-soft);
+    }
+
+    .pd-q-item {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 9px 11px;
+      font-size: 13px;
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .pd-q-item.asked {
+      opacity: 0.58;
+      text-decoration: line-through;
+    }
+
   </style>
 </head>
 <body>
@@ -2521,16 +2668,17 @@
     <button type="button" class="game-switcher-btn" id="openGamesModalBtn" aria-label="Список игр">
       <div class="game-thumb-wrap">
         <img id="krutagidonBoxImg" alt="Крутагидон" src="data:image/jpeg;base64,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" />
+        <div id="paranormalBoxIcon" class="game-thumb-emoji" style="display:none;">👻</div>
         <span class="active-dot" title="Игра активна"></span>
       </div>
       <div class="game-meta">
         <div class="game-genre-row">
-          <span>Колодострой</span>
+          <span id="headerGameGenre">Колодострой</span>
           <span class="active-pill-inline">• Активна</span>
         </div>
         <div class="game-title-row">
-          <span class="game-title-full">Эпичные схватки боевых магов: Крутагидон</span>
-          <span class="game-title-short">Крутагидон</span>
+          <span class="game-title-full" id="headerGameTitleFull">Эпичные схватки боевых магов: Крутагидон</span>
+          <span class="game-title-short" id="headerGameTitleShort">Крутагидон</span>
         </div>
       </div>
       <span class="chevron">▾</span>
@@ -2545,7 +2693,7 @@
     Посещения в приложение за последние 7 дней (учитывается 1 визит на сессию, без накрутки при обновлении страницы).
   </div>
 
-  <main class="container">
+  <main class="container" id="krutagidonMain">
     <nav class="tabs-bar" role="tablist">
       <button type="button" class="tab-btn active" data-tab="search">
         <span class="tab-ico">🔍</span>
@@ -2800,6 +2948,59 @@
     </section>
   </main>
 
+  <!-- PARANORMAL DETECTIVE MAIN VIEW (OWN TABS & GUIDE) -->
+  <main class="container" id="paranormalMain" style="display:none;">
+    <nav class="tabs-bar" id="pdTabsBar" role="tablist">
+      <button type="button" class="tab-btn active" data-pdtab="methods" onclick="switchPdTab('methods')">
+        <span class="tab-ico">🔮</span>
+        <span>Способы</span>
+      </button>
+      <button type="button" class="tab-btn" data-pdtab="guide" onclick="switchPdTab('guide')">
+        <span class="tab-ico">📖</span>
+        <span>Гайд</span>
+      </button>
+      <button type="button" class="tab-btn" data-pdtab="notebook" onclick="switchPdTab('notebook')">
+        <span class="tab-ico">🗒️</span>
+        <span>Блокнот</span>
+      </button>
+      <button type="button" class="tab-btn" data-pdtab="questions" onclick="switchPdTab('questions')">
+        <span class="tab-ico">❓</span>
+        <span>Вопросы</span>
+      </button>
+    </nav>
+
+    <!-- PD TAB 1: 9 INTERACTION METHODS & RULES SEARCH -->
+    <section class="tab-panel active" id="pd-tab-methods">
+      <div class="search-wrap">
+        <input
+          type="search"
+          id="pdSearchInput"
+          class="search-box"
+          placeholder="Поиск способа общения, карты Таро или нюанса..."
+          autocomplete="off"
+          oninput="onPdSearchInput(this.value)"
+        />
+        <button type="button" class="clear-search" id="pdClearSearchBtn" onclick="clearPdSearch()" aria-label="Очистить">✕</button>
+      </div>
+      <div id="pdCatalogView"></div>
+    </section>
+
+    <!-- PD TAB 2: GUIDE & 2-6 PLAYERS SETUP -->
+    <section class="tab-panel" id="pd-tab-guide">
+      <div id="pdGuideView"></div>
+    </section>
+
+    <!-- PD TAB 3: DETECTIVE INVESTIGATION NOTEBOOK -->
+    <section class="tab-panel" id="pd-tab-notebook">
+      <div id="pdNotebookView"></div>
+    </section>
+
+    <!-- PD TAB 4: QUESTION HELPER FOR DETECTIVES -->
+    <section class="tab-panel" id="pd-tab-questions">
+      <div id="pdQuestionsView"></div>
+    </section>
+  </main>
+
   <!-- TOAST NOTIFICATION -->
   <div class="toast" id="toastEl">
     <span id="toastText">Добавлено</span>
@@ -2834,7 +3035,20 @@
         <button type="button" class="close-btn" id="closeGamesModalBtn">Закрыть</button>
       </div>
 
-      <div class="game-item is-active">
+      <div class="game-item" id="gameItem-paranormal" style="cursor:pointer;" onclick="selectActiveGame('paranormal')">
+        <div class="game-item-left">
+          <div class="game-item-icon">
+            <div class="game-thumb-emoji">👻</div>
+          </div>
+          <div>
+            <div class="game-item-name">Паранормальный детектив</div>
+            <div class="game-item-sub">Детектив / Пати-игра • 9 способов общения, гайд и блокнот улик</div>
+          </div>
+        </div>
+        <span class="tag-active" id="gameTag-paranormal">Активна</span>
+      </div>
+
+      <div class="game-item is-active" id="gameItem-krutagidon" style="cursor:pointer;" onclick="selectActiveGame('krutagidon')">
         <div class="game-item-left">
           <div class="game-item-icon">
             <img alt="Крутагидон" src="data:image/jpeg;base64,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" />
@@ -2844,7 +3058,7 @@
             <div class="game-item-sub">Колодострой • Полная база карт, правила и умный счётчик</div>
           </div>
         </div>
-        <span class="tag-active">Активна</span>
+        <span class="tag-active" id="gameTag-krutagidon">Активна</span>
       </div>
 
       <div class="game-item">
@@ -2875,17 +3089,6 @@
           <div>
             <div class="game-item-name">Fallout</div>
             <div class="game-item-sub">Приключение • Сценарии и механики</div>
-          </div>
-        </div>
-        <span class="tag-dev">В разработке</span>
-      </div>
-
-      <div class="game-item">
-        <div class="game-item-left">
-          <div class="game-item-icon">👻</div>
-          <div>
-            <div class="game-item-name">Паранормальный детектив</div>
-            <div class="game-item-sub">Детектив / Пати-игра • Подсказки и режимы</div>
           </div>
         </div>
         <span class="tag-dev">В разработке</span>
@@ -5295,7 +5498,7 @@
     window.setGuidePlayers = function(cnt) {
       guidePlayersCount = cnt;
       init7dVisitCounter();
-    renderGuideSetup();
+      renderGuideSetup();
     };
 
     function renderGuideSetup() {
@@ -6851,232 +7054,206 @@
       syncTgColors();
     }
 
+    // =========================================================
+    // GAME SWITCHER & PARANORMAL DETECTIVE MODULE
+    // =========================================================
+    const ACTIVE_GAME_KEY = "nastolki_active_game_v1";
+    const PD_NOTEBOOK_KEY = "pd_notebook_state_v1";
+
+    const GAMES_CONFIG = {
+      krutagidon: {
+        titleTag: "Настолки Хелпер — Крутагидон",
+        genre: "Колодострой",
+        fullTitle: "Эпичные схватки боевых магов: Крутагидон",
+        shortTitle: "Крутагидон"
+      },
+      paranormal: {
+        titleTag: "Настолки Хелпер — Паранормальный детектив",
+        genre: "Детектив / Пати-игра",
+        fullTitle: "Паранормальный детектив",
+        shortTitle: "Паранормальный детектив"
+      }
+    };
+
+    const PD_ENTRIES = [
+      {
+        n: "1. Шёпот призрака (Губами без звука)",
+        c: "Способ взаимодействия • Голос",
+        p: "1–3 слова без звука",
+        o: "Призрак одними губами (без единого звука и шёпота!) произносит ответ из 1–3 слов, глядя только на задавшего вопрос детектива.",
+        d: "Призрак поворачивается лицом к активному детективу и артикулирует слово или короткую фразу. Остальные детективы тоже могут смотреть и пытаться прочитать по губам!",
+        e: "Нельзя издавать ни звука (даже шипящих согласных на выдохе). Нельзя повторять слово по просьбе, если карта не позволяет.",
+        t: "Выбирай слова с яркой артикуляцией (например, «мама», «бомба», «молот», «вода»), а не слова с похожими по губам буквами."
+      },
+      {
+        n: "2. Потусторонний рисунок (Рукой детектива)",
+        c: "Способ взаимодействия • Рисование",
+        p: "Рукой игрока на листе",
+        o: "Призрак берёт руку детектива с маркером/карандашом и его рукой рисует подсказку на листе.",
+        d: "Детектив расслабляет руку и закрывает глаза (или не мешает), а Призрак водит его рукой по бумаге, изображая предмет, место или символ.",
+        e: "Категорически запрещено писать буквы, цифры и математические знаки! Рисуем только образы и схемы.",
+        t: "Рисуй крупно, простыми контурами (силуэт ножа, сердца, дома, машины) — мелкие детали при ведении чужой рукой превращаются в кашу."
+      },
+      {
+        n: "3. Призрачный художник (Рисунок с закрытыми глазами)",
+        c: "Способ взаимодействия • Рисование",
+        p: "Сам Призрак вслепую",
+        o: "Призрак закрывает глаза (или отворачивается) и сам рисует подсказку на листе.",
+        d: "В отличие от рисования рукой детектива, здесь Призрак держит маркер сам, но рисует полностью вслепую.",
+        e: "Буквы и цифры всё так же запрещены. Лист во время рисования крутить или поправлять другой рукой нельзя.",
+        t: "Не отрывай маркер от бумаги лишний раз — рисуй одной непрерывной линией, чтобы элементы рисунка не разъехались по всему листу."
+      },
+      {
+        n: "4. Узелки на память (Две верёвочки)",
+        c: "Способ взаимодействия • Тактильный",
+        p: "2 шнурка разной длины",
+        o: "Призрак выкладывает на столе фигуру, предмет или сцену из двух верёвочек (длинной и короткой).",
+        d: "На стол выкладываются 2 шнурка из коробки. Призрак складывает из них контур орудия, позы жертвы или места преступления.",
+        e: "Нельзя складывать из верёвочек буквы и цифры. Нельзя активно двигать верёвочки как мультфильм — выложил фигуру и убрал руки.",
+        t: "Длинным шнурком удобно задать общий контур (например, стол, кровать или автомобиль), а коротким — ключевую деталь (петлю, нож, лужу)."
+      },
+      {
+        n: "5. Прикосновение из темноты (Рисунок на спине)",
+        c: "Способ взаимодействия • Тактильный",
+        p: "Пальцем по спине",
+        o: "Призрак пальцем рисует образ на спине задавшего вопрос детектива.",
+        d: "Детектив поворачивается спиной, а Призрак одним пальцем проводит линии на его спине (поверх одежды), изображая предмет или действие.",
+        e: "Строго запрещено писать буквы и цифры на спине! Можно нарисовать до 2–3 простых штрихов/символов.",
+        t: "Рисуй максимально размашисто — от лопатки до поясницы — и с уверенным нажимом, иначе через одежду линии не считываются."
+      },
+      {
+        n: "6. Карты Таро (Выбор до 3 карт)",
+        c: "Способ взаимодействия • Ассоциации",
+        p: "До 3 карт Таро",
+        o: "Призрак выбирает из своей руки (или колоды) до 3 карт Таро и выкладывает их перед детективами.",
+        d: "Призрак может выложить 1, 2 или 3 карты Таро, указывая на иллюстрации (персонажа, эмоцию, предмет на фоне или цветовую гамму).",
+        e: "Призрак не может показывать пальцем на конкретную мелкую деталь на карте — карты просто кладутся на стол лицом вверх.",
+        t: "Если выкладываешь 3 карты, располагай их слева направо как последовательность событий: «Кто → Чем → Причина»."
+      },
+      {
+        n: "7. Спиритическая доска (Уиджа)",
+        c: "Способ взаимодействия • Буквы / Символы",
+        p: "1 слово по буквам",
+        o: "Призрак водит планшеткой (или пальцем детектива) по спиритической доске, указывая буквы ответа.",
+        d: "Единственный способ в игре, где разрешены буквы! Призрак поочерёдно указывает буквы одного слова-подсказки.",
+        e: "Можно загадать только ОДНО слово (без пробелов и целых предложений). После каждой буквы делай чёткую паузу, чтобы детективы успели записать.",
+        t: "Береги эту карту под самый сложный и неочевидный элемент загадки (например, имя убийцы или редкое орудие)."
+      },
+      {
+        n: "8. Крик баньши / Шкала призрака",
+        c: "Способ взаимодействия • Шкала",
+        p: "Шкала от − до +",
+        o: "Призрак двигает маркер на шкале призрака (от минимума до максимума), показывая степень или интенсивность.",
+        d: "Отлично отвечает на вопросы «Насколько...» (насколько громко, опасно, близко, больно, дорого, случайно).",
+        e: "Маркер ставится в одно положение и не дёргается туда-сюда.",
+        t: "Детективам стоит задавать вопросы со словом «Насколько...» (например: «Насколько близким родственником был убийца?»)."
+      },
+      {
+        n: "9. Пантомима / Зеркало призрака",
+        c: "Способ взаимодействия • Жесты",
+        p: "Жесты без звуков",
+        o: "Призрак молча изображает действие, эмоцию или позу с помощью мимики и жестов.",
+        d: "Классический «Крокодил»: Призрак показывает, что происходило в момент преступления или как вела себя жертва.",
+        e: "Нельзя указывать на реальные предметы в комнате или игроков за столом, а также издавать любые звуки.",
+        t: "Сначала покажи, кем ты был в сцене (жертвой или убийцей), а затем — само действие."
+      },
+      {
+        n: "5 вопросов расследования (Условие победы)",
+        c: "Правила • Цель игры",
+        p: "Кто • Где • Как • Почему • Орудие",
+        o: "Чтобы победить, детектив должен правильно назвать все 5 ключевых элементов дела: Кто убийца, Где произошло, Как убили, Почему (мотив) и Орудие убийства.",
+        d: "В свой ход детектив может либо задать Призраку открытый вопрос (выбрав карту взаимодействия), либо попытаться раскрыть дело и назвать все 5 ответов.",
+        e: "Если при попытке раскрытия хотя бы 1 из 5 пунктов назван неверно, Призрак говорит только СКОЛЬКО пунктов угадано правильно (например: «3 из 5»), не уточняя какие именно!",
+        t: "Не спешите угадывать наугад в начале партии — у каждого детектива всего 2 попытки окончательного обвинения за всю игру!"
+      },
+      {
+        n: "Раны и 2 попытки обвинения",
+        c: "Правила • Ограничения",
+        p: "Максимум 2 попытки",
+        o: "На листе расследования у каждого детектива есть 2 отметки попытки обвинения. После второй ошибки детектив выбывает из гонки (или команда проигрывает в кооперативе).",
+        d: "В компании «каждый за себя» ошибшийся детектив остаётся за столом, но больше не может победить — если все детективы потратили попытки или у Призрака кончились карты взаимодействия, побеждает Призрак!",
+        e: "Призрак заинтересован в том, чтобы ХОТЯ БЫ ОДИН детектив раскрыл дело (Призрак побеждает вместе с ним!).",
+        t: "Призрак не должен путать игроков намеренно — его цель помочь разгадать историю до того, как закончатся карты."
+      }
+    ];
+
+    const PD_QUESTIONS_BANK = [
+      { cat: "👤 Личность (Кто?)", q: "Кем убийца приходился жертве (родственник, коллега, незнакомец)?" },
+      { cat: "👤 Личность (Кто?)", q: "Насколько хорошо жертва знала убийцу и доверяла ему?" },
+      { cat: "👤 Личность (Кто?)", q: "Какая профессия, хобби или особая примета была у убийцы?" },
+      { cat: "📍 Место (Где?)", q: "Это произошло в помещении или на открытом воздухе?" },
+      { cat: "📍 Место (Где?)", q: "Что необычного находилось рядом с телом в момент гибели?" },
+      { cat: "📍 Место (Где?)", q: "Для чего жертва пришла в это место перед смертью?" },
+      { cat: "🔪 Орудие и способ (Чем и Как?)", q: "Какой предмет стал орудием убийства или причиной гибели?" },
+      { cat: "🔪 Орудие и способ (Чем и Как?)", q: "Убийство было мгновенным или жертва умирала постепенно?" },
+      { cat: "🔪 Орудие и способ (Чем и Как?)", q: "Насколько громким или заметным для окружающих был момент убийства?" },
+      { cat: "💔 Мотив (Почему?)", q: "Что стало главной причиной: деньги, ревность, месть, страх или случайность?" },
+      { cat: "💔 Мотив (Почему?)", q: "Что убийца сделал сразу после преступления (сбежал, спрятал, инсценировал)?" },
+      { cat: "💔 Мотив (Почему?)", q: "Какую главную ошибку совершил убийца или сама жертва?" }
+    ];
+
+    const PD_METHODS_LIST = [
+      "Шёпот без звука",
+      "Рисунок рукой игрока",
+      "Рисунок вслепую",
+      "Две верёвочки",
+      "Рисунок на спине",
+      "Карты Таро (до 3)",
+      "Спиритическая доска",
+      "Шкала призрака",
+      "Пантомима / Жесты"
+    ];
+
+    let activeGameId = "paranormal";
+    try {
+      const savedGame = localStorage.getItem(ACTIVE_GAME_KEY);
+      if (savedGame && GAMES_CONFIG[savedGame]) {
+        activeGameId = savedGame;
+      }
+    } catch (_) {}
+
+    let pdSearchQuery = "";
+    let pdGuidePlayers = 2;
+
+    let pdNotebook = {
+      caseTitle: "",
+      attemptsUsed: 0,
+      cardsLeft: 12,
+      clues: {
+        who: { val: "", status: "guess", note: "" },
+        where: { val: "", status: "guess", note: "" },
+        how: { val: "", status: "guess", note: "" },
+        why: { val: "", status: "guess", note: "" },
+        weapon: { val: "", status: "guess", note: "" }
+      },
+      usedMethods: {},
+      askedQuestions: {}
+    };
+
+    try {
+      const savedPd = JSON.parse(localStorage.getItem(PD_NOTEBOOK_KEY) || "null");
+      if (savedPd && savedPd.clues) {
+        pdNotebook = { ...pdNotebook, ...savedPd };
+      }
+    } catch (_) {}
+
+    function savePdNotebook() {
+      try {
+        localStorage.setItem(PD_NOTEBOOK_KEY, JSON.stringify(pdNotebook));
+      } catch (_) {}
+    }
+
+    window.selectActiveGame = function(gameId) {
+      if (!GAMES_CONFIG[gameId]) return;
+      activeGameId = gameId;
+      try { localStorage.setItem(ACTIVE_GAME_KEY, gameId); } catch (_) {}
+  
+    applyActiveGameUI();
     renderGuideSetup();
     renderCatalog();
     renderCounterView();
     renderTrainingTab();
     syncFromGoogleSheets();
-        // =========================================================
-    // LOCAL GAME ADVISOR & LOGIC AUDITOR (FOR index_2.html)
-    // =========================================================
-    const ADVISOR_MEMORY_KEY = "krutagidon_advisor_mem_v1";
-    let advisorMemory = { topics: {}, auditHistory: [] };
-    try {
-      const m = JSON.parse(localStorage.getItem(ADVISOR_MEMORY_KEY) || "null");
-      if (m && typeof m === "object") {
-        advisorMemory = {
-          topics: m.topics || {},
-          auditHistory: Array.isArray(m.auditHistory) ? m.auditHistory : []
-        };
-      }
-    } catch (_) {}
-
-    function saveAdvisorMemory() {
-      try {
-        localStorage.setItem(ADVISOR_MEMORY_KEY, JSON.stringify(advisorMemory));
-      } catch (_) {}
-    }
-
-    function detectQueryIntents(qNorm) {
-      const intents = [];
-      if (/(уничтож|чист|мусор|пшик|тонк)/.test(qNorm)) intents.push("destroy");
-      if (/(защит|щит|отбит|отраж|перенаправ)/.test(qNorm)) intents.push("defense");
-      if (/(атак|урон|доби|уби|кубок|приз)/.test(qNorm)) intents.push("attack");
-      if (/(леч|накрут|хил|25|жизн|hp)/.test(qNorm)) intents.push("heal");
-      if (/(постоянк|место|на стол)/.test(qNorm)) intents.push("permanent");
-      if (/(сброс|замеш|перетас|колод)/.test(qNorm)) intents.push("shuffle");
-      if (/(очк|по|финал|конец|ничья|побед)/.test(qNorm)) intents.push("scoring");
-      if (/(легенд|вум|группов)/.test(qNorm)) intents.push("legend");
-      if (/(беспредел|барахолк|рынок)/.test(qNorm)) intents.push("mayhem");
-      return intents;
-    }
-
-    window.askGameAdvisor = function(rawQuestion) {
-      const q = (rawQuestion || "").trim();
-      const outEl = document.getElementById("advisorOutput");
-      if (!outEl) return;
-
-      if (!q) {
-        outEl.innerHTML = `<div class="sim-feedback">Напиши вопрос по карте, механике или ситуации (например: <em>«Как работает Защита против групповой атаки?»</em> или <em>«Что посоветуешь по моей колоде?»</em>).</div>`;
-        return;
-      }
-
-      const qNorm = norm(q);
-      const intents = detectQueryIntents(qNorm);
-      intents.forEach(tag => {
-        advisorMemory.topics[tag] = (advisorMemory.topics[tag] || 0) + 1;
-      });
-      saveAdvisorMemory();
-
-      const tokens = qNorm.split(/[^а-яa-z0-9]+/).filter(w => w.length >= 3);
-      const scoredEntries = entries.map(item => {
-        const nameN = norm(item.n);
-        const bodyN = norm(item.c + " " + item.o + " " + item.d + " " + item.e + " " + item.t + " " + item.k);
-        let score = 0;
-        if (qNorm.includes(nameN) && nameN.length >= 3) score += 25;
-        tokens.forEach(tok => {
-          if (nameN.includes(tok)) score += 8;
-          if (bodyN.includes(tok)) score += 2;
-        });
-        intents.forEach(tag => {
-          if (tag === "destroy" && bodyN.includes("уничтож")) score += 4;
-          if (tag === "defense" && bodyN.includes("защит")) score += 4;
-          if (tag === "heal" && bodyN.includes("накрут")) score += 4;
-          if (tag === "permanent" && bodyN.includes("постоянк")) score += 4;
-          if (tag === "scoring" && bodyN.includes("победн")) score += 4;
-        });
-        return { item, score };
-      }).filter(x => x.score > 0).sort((a, b) => b.score - a.score);
-
-      if (!scoredEntries.length) {
-        outEl.innerHTML = `
-          <div class="sim-feedback bad">
-            <strong>В текущей базе файла пока нет точного совпадения на этот вопрос.</strong><br/>
-            Попробуй указать название карты или термин (например: <em>Защита, Постоянка, Беспредел, Замешивание, Подсчёт очков, Мышкинсон</em>).
-          </div>
-        `;
-        return;
-      }
-
-      const p = matchState.players[0];
-      const stats = analyzeDeckStats(p);
-      const topMatches = scoredEntries.slice(0, 3);
-      const primary = topMatches[0].item;
-
-      let contextNote = "";
-      if (p && Object.keys(p.cards || {}).length > 0) {
-        const hasInDeck = (p.cards[primary.n] || 0) > 0;
-        if (hasInDeck) {
-          contextNote = `📌 <strong>По твоей колоде:</strong> «${escapeHtml(primary.n)}» уже учтена у тебя (${p.cards[primary.n]} шт.) — сверяй её порядок с выбранным режимом.`;
-        } else if (norm(primary.o).includes("накрут") && stats.shestyerochkaCount > 0) {
-          contextNote = `💡 <strong>Синергия:</strong> у тебя есть «Шестёрочка», поэтому лечение с «${escapeHtml(primary.n)}» удвоится (в пределах лимита 25 HP).`;
-        } else if (getCardBaseType(primary) === "Тварь" && p.trait === "t3") {
-          contextNote = `💡 <strong>Синергия со свойством №3:</strong> за розыгрыш «${escapeHtml(primary.n)}» ты дополнительно получишь лечение равное её ПО.`;
-        }
-      }
-
-      const topTopic = Object.entries(advisorMemory.topics).sort((a, b) => b[1] - a[1])[0];
-      const adaptiveHint = topTopic && topTopic[1] >= 2
-        ? `<div style="font-size:11.5px; color:var(--muted); margin-top:6px;">🧠 Фокус сессии: чаще всего ты уточняешь тему «${escapeHtml(topTopic[0])}» — акцентирую эти нюансы.</div>`
-        : "";
-
-      outEl.innerHTML = `
-        <div class="sim-feedback good">
-          <div style="font-weight:800; font-size:14px; margin-bottom:4px;">📖 ${escapeHtml(primary.n)} <span style="font-weight:600; font-size:12px; color:var(--muted);">(${escapeHtml(primary.c)})</span></div>
-          ${primary.o ? `<div style="margin-bottom:6px;"><strong>Суть:</strong> ${escapeHtml(primary.o)}</div>` : ""}
-          ${primary.d ? `<div style="margin-bottom:6px;"><strong>Как работает:</strong> ${escapeHtml(primary.d)}</div>` : ""}
-          ${primary.e ? `<div style="margin-bottom:6px; color:var(--warn);"><strong>⚠️ Частая ошибка / нюанс:</strong> ${escapeHtml(primary.e)}</div>` : ""}
-          ${primary.t ? `<div style="margin-bottom:6px;"><strong>🎯 Совет:</strong> ${escapeHtml(primary.t)}</div>` : ""}
-          ${contextNote ? `<div style="margin-top:6px; padding-top:6px; border-top:1px dashed var(--border);">${contextNote}</div>` : ""}
-          ${topMatches.length > 1 ? `
-            <div style="margin-top:8px; padding-top:6px; border-top:1px dashed var(--border); font-size:12px;">
-              <strong>Ещё по теме в базе:</strong> ${topMatches.slice(1).map(m => escapeHtml(m.item.n)).join(" • ")}
-            </div>
-          ` : ""}
-          ${adaptiveHint}
-        </div>
-      `;
-    };
-
-    window.runLogicAudit = function() {
-      const outEl = document.getElementById("advisorOutput");
-      if (!outEl) return;
-      const issues = [];
-
-      const p = matchState.players[0];
-      const zInfo = computeFullDeckBreakdown(p);
-
-      if (p.hp < 0 || p.hp > 25) {
-        issues.push(`Жизни игрока (${p.hp}) вышли за допустимый диапазон 0..25 HP.`);
-      }
-      if (zInfo.handCount + zInfo.tableCount + zInfo.discardCount > zInfo.totalDeckCards) {
-        issues.push(`Несостыковка зон в «Только я»: карт в руке (${zInfo.handCount}), на столе (${zInfo.tableCount}) и в сбросе (${zInfo.discardCount}) больше общего числа карт в колоде (${zInfo.totalDeckCards}).`);
-      }
-
-      const orderMap = computeHandPlayOrder(soloDeskState.hand, p, p.tacticMode || "smart");
-      soloDeskState.hand.forEach((cName, idx) => {
-        const entry = findEntryByName(cName);
-        const ord = orderMap[idx];
-        if (!entry || !ord) return;
-        const oText = norm(entry.o);
-        const hasRealDraw = (oText.includes("возьми") || oText.includes("бери")) && !oText.includes("если он от этого подох");
-        if (ord.reason.includes("Добор карт") && !hasRealDraw) {
-          issues.push(`Порядок руки: карте «${cName}» указан «Добор карт», хотя безусловного добора в тексте карты нет.`);
-        }
-        if (ord.isHold && oText.includes("постоянка:")) {
-          issues.push(`Порядок руки: Постоянка «${cName}» помечена как «Оставить», хотя по правилам выгоднее выложить её на стол.`);
-        }
-      });
-
-      if (typeof duelState !== "undefined" && duelState) {
-        const bot = duelState.bot;
-        const you = duelState.you;
-        if (bot && (bot.hp < 0 || bot.hp > 25)) {
-          issues.push(`Дуэль с ботом: HP бота (${bot.hp}) вне диапазона 0..25.`);
-        }
-        if (you && (you.hp < 0 || you.hp > 25)) {
-          issues.push(`Дуэль с ботом: твои HP (${you.hp}) вне диапазона 0..25.`);
-        }
-        if (bot && bot.hasCup && you && you.hasCup) {
-          issues.push(`Дуэль с ботом: Кубок Крутагидона отмечен одновременно у обоих игроков.`);
-        }
-        if (Array.isArray(duelState.legends) && duelState.legends[0] && norm(duelState.legends[0].name).includes("вум") && duelState.legends[0].groupType !== "none") {
-          issues.push(`Дуэль с ботом: у стартовой Легенды «Вум» не должно быть групповой атаки.`);
-        }
-      }
-
-      advisorMemory.auditHistory.unshift({ ts: Date.now(), count: issues.length });
-      advisorMemory.auditHistory = advisorMemory.auditHistory.slice(0, 10);
-      saveAdvisorMemory();
-
-      if (!issues.length) {
-        outEl.innerHTML = `
-          <div class="sim-feedback good">
-            <strong>✅ Аудит логики пройден — противоречий не найдено!</strong><br/>
-            Проверены лимиты HP (0..25), зоны колоды (~${zInfo.totalDeckCards} карт), подсказки порядка руки (${soloDeskState.hand.length} карт) и состояние дуэли.
-          </div>
-        `;
-      } else {
-        outEl.innerHTML = `
-          <div class="sim-feedback bad">
-            <strong>🔍 Обнаружены расхождения (${issues.length}):</strong>
-            <ul style="margin:6px 0 0; padding-left:18px;">
-              ${issues.map(err => `<li style="margin-bottom:4px;">${escapeHtml(err)}</li>`).join("")}
-            </ul>
-          </div>
-        `;
-      }
-    };
-
-    (function mountAdvisorWidget() {
-      const trainPanel = document.getElementById("tab-train");
-      const trainView = document.getElementById("trainView");
-      if (!trainPanel || !trainView || document.getElementById("advisorBox")) return;
-
-      const box = document.createElement("div");
-      box.id = "advisorBox";
-      box.className = "arena-card";
-      box.style.marginTop = "10px";
-      box.innerHTML = `
-        <div class="tactics-head">
-          <span class="tactics-title">🧠 ИИ-Советник по игре и Аудит логики</span>
-          <span class="pro-badge">БАЗА + АНАЛИЗ</span>
-        </div>
-        <div style="display:flex; gap:6px; margin-bottom:7px;">
-          <input type="search" id="advisorInput" class="mini-search-input" placeholder="Спроси про карту, правило или связку..." onkeydown="if(event.key==='Enter')askGameAdvisor(this.value)" />
-          <button type="button" class="pwr-chip-btn" onclick="askGameAdvisor(document.getElementById('advisorInput').value)">Спросить</button>
-        </div>
-        <div class="quick-cards-bar" style="margin-top:0; margin-bottom:8px;">
-          <button type="button" class="quick-card-btn" onclick="askGameAdvisor('Как работает Защита против групповой атаки?')">🛡️ Защита от Легенды</button>
-          <button type="button" class="quick-card-btn" onclick="askGameAdvisor('Чем лучше чистить колоду от мусора?')">🔥 Чистка колоды</button>
-          <button type="button" class="quick-card-btn" onclick="askGameAdvisor('Когда работает Постоянка?')">🏰 Постоянки</button>
-          <button type="button" class="quick-card-btn" style="border-color:var(--warn); color:var(--warn);" onclick="runLogicAudit()">🔍 Проверить логику счётчика и бота</button>
-        </div>
-        <div id="advisorOutput"></div>
-      `;
-      trainPanel.insertBefore(box, trainView);
-    })();
-
   </script>
 </body>
 </html>
