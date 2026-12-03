@@ -1,0 +1,448 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Настолки Хелпер — Паранормальный детектив</title>
+  <script src="https://telegram.org/js/telegram-web-app.js"></script>
+  <style>
+    :root {
+      --bg: #0c0e17;
+      --surface: #151929;
+      --surface-2: #1e243b;
+      --surface-3: #272f4d;
+      --text: #eef2ff;
+      --muted: #94a3c4;
+      --accent: #38bdf8;
+      --accent-2: #7dd3fc;
+      --accent-soft: rgba(56, 189, 248, 0.16);
+      --ok: #22c55e;
+      --ok-soft: rgba(34, 197, 94, 0.14);
+      --warn: #f59e0b;
+      --warn-soft: rgba(245, 158, 11, 0.14);
+      --border: rgba(255, 255, 255, 0.09);
+      --header-bg: rgba(14, 18, 30, 0.95);
+      --radius: 14px;
+    }
+    body[data-theme="grimoire"] {
+      --bg: #16110d;
+      --surface: #231b14;
+      --surface-2: #30241b;
+      --surface-3: #3c2e22;
+      --text: #f7efe2;
+      --muted: #b8a792;
+      --accent: #e09f3e;
+      --accent-2: #f4b942;
+      --accent-soft: rgba(224, 159, 62, 0.18);
+      --header-bg: rgba(27, 20, 15, 0.95);
+    }
+    body[data-theme="minimal"] {
+      --bg: #f1f5f9;
+      --surface: #ffffff;
+      --surface-2: #e2e8f0;
+      --surface-3: #cbd5e1;
+      --text: #0f172a;
+      --muted: #475569;
+      --accent: #0284c7;
+      --accent-2: #0369a1;
+      --accent-soft: rgba(2, 132, 199, 0.12);
+      --border: rgba(15, 23, 42, 0.1);
+      --header-bg: rgba(255, 255, 255, 0.95);
+    }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.45;
+      padding-bottom: calc(82px + env(safe-area-inset-bottom, 0px));
+    }
+    .topbar {
+      position: sticky; top: 0; z-index: 40;
+      background: var(--header-bg);
+      border-bottom: 1px solid var(--border);
+      padding: 8px 12px;
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+      backdrop-filter: blur(12px);
+    }
+    .game-switcher-btn {
+      display: flex; align-items: center; gap: 9px;
+      background: var(--surface); border: 1px solid var(--border); color: var(--text);
+      border-radius: 12px; padding: 5px 10px 5px 5px; cursor: pointer;
+      min-width: 0; max-width: calc(100% - 86px); text-align: left;
+    }
+    .game-thumb-wrap {
+      position: relative; width: 36px; height: 36px; border-radius: 9px;
+      display: flex; align-items: center; justify-content: center; font-size: 20px;
+      background: linear-gradient(135deg, rgba(56,189,248,.25), rgba(168,85,247,.25));
+      border: 1px solid var(--border); flex-shrink: 0;
+    }
+    .active-dot {
+      position: absolute; right: 2px; bottom: 2px; width: 8px; height: 8px;
+      border-radius: 50%; background: var(--ok); box-shadow: 0 0 0 2px var(--surface);
+    }
+    .game-meta { min-width: 0; display: flex; flex-direction: column; }
+    .game-genre-row { display: flex; align-items: center; gap: 5px; font-size: 11px; font-weight: 600; color: var(--muted); }
+    .active-pill-inline { color: var(--ok); font-weight: 700; }
+    .game-title-row { font-size: 13.5px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .theme-btn {
+      background: var(--surface); border: 1px solid var(--border); color: var(--text);
+      border-radius: 11px; padding: 8px 10px; font-size: 12.5px; font-weight: 600; cursor: pointer;
+    }
+    .container { max-width: 780px; margin: 0 auto; padding: 12px; }
+    .tabs-bar {
+      position: fixed; left: 0; right: 0; bottom: 0; z-index: 50;
+      display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px;
+      background: var(--header-bg); border-top: 1px solid var(--border);
+      padding: 6px 10px calc(8px + env(safe-area-inset-bottom, 0px));
+      backdrop-filter: blur(16px);
+    }
+    .tab-btn {
+      border: none; background: transparent; color: var(--muted);
+      font-size: 11px; font-weight: 700; padding: 6px 4px; border-radius: 12px;
+      cursor: pointer; display: flex; flex-direction: column; align-items: center; gap: 2px;
+    }
+    .tab-btn .tab-ico { font-size: 18px; }
+    .tab-btn.active { background: var(--accent-soft); color: var(--accent-2); box-shadow: inset 0 0 0 1px var(--accent); }
+    .tab-panel { display: none; }
+    .tab-panel.active { display: block; }
+    .search-wrap { position: relative; margin-bottom: 12px; }
+    .search-box {
+      width: 100%; background: var(--surface); border: 1px solid var(--border);
+      color: var(--text); border-radius: var(--radius); padding: 11px 36px 11px 14px;
+      font-size: 14px; outline: none;
+    }
+    .search-box:focus { border-color: var(--accent); }
+    .clear-search {
+      position: absolute; right: 10px; top: 50%; transform: translateY(-50%);
+      background: var(--surface-2); border: none; color: var(--muted);
+      width: 24px; height: 24px; border-radius: 50%; cursor: pointer; display: none;
+    }
+    .clear-search.visible { display: block; }
+    .card, .guide-card {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: var(--radius); margin-bottom: 8px; overflow: hidden;
+    }
+    .card { border-left: 4px solid var(--accent); padding: 11px 13px; }
+    .card-head, .guide-head {
+      display: flex; justify-content: space-between; align-items: center; gap: 8px; cursor: pointer;
+    }
+    .guide-head { padding: 13px 14px; font-weight: 700; font-size: 14px; }
+    .card-title { font-size: 14.5px; font-weight: 700; }
+    .badge-row { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 4px; font-size: 11px; color: var(--muted); }
+    .badge-pill { background: var(--accent-soft); color: var(--accent-2); padding: 1px 7px; border-radius: 6px; font-weight: 700; }
+    .card-body, .guide-body {
+      margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--border);
+      font-size: 13.5px; display: grid; gap: 8px;
+    }
+    .guide-body { margin-top: 0; padding: 0 14px 14px; }
+    .detail-block { background: var(--surface-2); border-radius: 10px; padding: 9px 11px; border-left: 3px solid var(--accent); }
+    .detail-block.warn { border-left-color: var(--warn); }
+    .detail-block.ok { border-left-color: var(--ok); }
+    .detail-lbl { font-size: 10.5px; font-weight: 700; text-transform: uppercase; color: var(--muted); margin-bottom: 3px; }
+    .setup-widget { background: var(--surface-2); border-radius: 12px; padding: 10px; margin-top: 10px; }
+    .pills-row { display: flex; gap: 5px; flex-wrap: wrap; margin-top: 6px; }
+    .gp-btn {
+      width: 32px; height: 28px; border-radius: 8px; border: 1px solid var(--border);
+      background: var(--surface); color: var(--text); font-weight: 800; cursor: pointer;
+    }
+    .gp-btn.active { background: var(--accent); color: #fff; border-color: var(--accent); }
+    .stats-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 6px; margin-top: 8px; }
+    .stat-box { background: var(--surface); border: 1px solid var(--border); border-radius: 9px; padding: 7px 9px; }
+    .stat-val { font-size: 13px; font-weight: 800; color: var(--accent-2); }
+    .stat-lbl { font-size: 11px; color: var(--muted); }
+    .pd-grid { display: grid; grid-template-columns: 1fr; gap: 9px; }
+    @media (min-width: 560px) { .pd-grid { grid-template-columns: 1fr 1fr; } }
+    .pd-input, .pd-textarea {
+      width: 100%; background: var(--surface-2); border: 1px solid var(--border);
+      color: var(--text); border-radius: 9px; padding: 8px 10px; font-size: 13px; font-family: inherit; outline: none;
+    }
+    .pd-textarea { min-height: 52px; resize: vertical; margin-top: 6px; }
+    .st-btn {
+      background: var(--surface-2); border: 1px solid var(--border); color: var(--muted);
+      border-radius: 7px; padding: 3px 7px; font-size: 11px; font-weight: 700; cursor: pointer;
+    }
+    .st-btn.active.guess { background: var(--warn-soft); border-color: var(--warn); color: var(--warn); }
+    .st-btn.active.ok { background: var(--ok-soft); border-color: var(--ok); color: var(--ok); }
+    .mini-btn {
+      background: var(--surface-2); border: 1px solid var(--border); color: var(--text);
+      width: 26px; height: 26px; border-radius: 7px; font-weight: 700; cursor: pointer;
+    }
+    .method-chip {
+      display: flex; justify-content: space-between; align-items: center;
+      background: var(--surface-2); border: 1px solid var(--border);
+      border-radius: 10px; padding: 8px 10px; font-size: 12.5px; cursor: pointer;
+    }
+    .method-chip.used { border-color: var(--accent); background: var(--accent-soft); }
+    .q-item {
+      display: flex; justify-content: space-between; gap: 8px;
+      background: var(--surface-2); border: 1px solid var(--border);
+      border-radius: 10px; padding: 9px 11px; font-size: 13px; cursor: pointer;
+    }
+    .q-item.asked { opacity: 0.55; text-decoration: line-through; }
+    .reset-btn {
+      width: 100%; margin-top: 12px; background: var(--surface); border: 1px solid var(--border);
+      color: var(--muted); border-radius: 11px; padding: 10px; font-size: 13px; font-weight: 700; cursor: pointer;
+    }
+    .modal-backdrop {
+      position: fixed; inset: 0; background: rgba(0,0,0,.7); z-index: 60;
+      display: none; align-items: flex-end; justify-content: center;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal-sheet {
+      width: 100%; max-width: 560px; background: var(--surface);
+      border-top-left-radius: 20px; border-top-right-radius: 20px;
+      border: 1px solid var(--border); padding: 16px 16px 26px;
+    }
+    .game-item {
+      display: flex; align-items: center; justify-content: space-between; gap: 10px;
+      padding: 11px 12px; border-radius: 12px; background: var(--surface-2);
+      border: 1px solid var(--border); margin-bottom: 8px; cursor: pointer;
+    }
+    .game-item.is-active { border-color: var(--ok); background: var(--ok-soft); }
+    .tag-active {
+      font-size: 11px; font-weight: 700; padding: 4px 9px; border-radius: 999px;
+      background: var(--ok); color: #07140b; white-space: nowrap;
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <button type="button" class="game-switcher-btn" onclick="openModal()">
+      <div class="game-thumb-wrap">👻<span class="active-dot"></span></div>
+      <div class="game-meta">
+        <div class="game-genre-row">
+          <span>Детектив / Пати-игра</span>
+          <span class="active-pill-inline">• Активна</span>
+        </div>
+        <div class="game-title-row">Паранормальный детектив</div>
+      </div>
+      <span style="color:var(--muted);font-size:12px;">▾</span>
+    </button>
+    <button type="button" class="theme-btn" onclick="cycleTheme()">🎨 Тема</button>
+  </header>
+
+  <main class="container">
+    <nav class="tabs-bar">
+      <button type="button" class="tab-btn active" data-t="methods" onclick="switchTab('methods')"><span class="tab-ico">🔮</span><span>Способы</span></button>
+      <button type="button" class="tab-btn" data-t="guide" onclick="switchTab('guide')"><span class="tab-ico">📖</span><span>Гайд</span></button>
+      <button type="button" class="tab-btn" data-t="notebook" onclick="switchTab('notebook')"><span class="tab-ico">🗒️</span><span>Блокнот</span></button>
+      <button type="button" class="tab-btn" data-t="questions" onclick="switchTab('questions')"><span class="tab-ico">❓</span><span>Вопросы</span></button>
+    </nav>
+
+    <section class="tab-panel active" id="panel-methods">
+      <div class="search-wrap">
+        <input type="search" id="searchInp" class="search-box" placeholder="Поиск способа общения, Таро или правила..." oninput="renderMethods()" />
+        <button type="button" class="clear-search" id="clrBtn" onclick="document.getElementById('searchInp').value='';renderMethods()">✕</button>
+      </div>
+      <div id="methodsList"></div>
+    </section>
+
+    <section class="tab-panel" id="panel-guide"></section>
+    <section class="tab-panel" id="panel-notebook"></section>
+    <section class="tab-panel" id="panel-questions"></section>
+  </main>
+
+  <div class="modal-backdrop" id="gamesModal" onclick="if(event.target===this)closeModal()">
+    <div class="modal-sheet">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
+        <strong style="font-size:16px;">Игры в Настолки Хелпер</strong>
+        <button type="button" class="theme-btn" onclick="closeModal()">Закрыть</button>
+      </div>
+      <div class="game-item is-active" onclick="closeModal()">
+        <div>
+          <div style="font-weight:700;font-size:14px;">👻 Паранормальный детектив</div>
+          <div style="font-size:12px;color:var(--muted);">Детектив / Пати-игра • 9 способов общения, гайд и блокнот</div>
+        </div>
+        <span class="tag-active">Активна</span>
+      </div>
+      <div class="game-item" onclick="window.location.href='index.html'">
+        <div>
+          <div style="font-weight:700;font-size:14px;">🧙 Эпичные схватки: Крутагидон</div>
+          <div style="font-size:12px;color:var(--muted);">Колодострой • База карт, правила и умный счётчик</div>
+        </div>
+        <span class="tag-active">Открыть</span>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const METHODS = [
+      { n: "1. Шёпот призрака (Губами без звука)", c: "Голос", p: "1–3 слова без звука", o: "Призрак одними губами (без звука и шёпота!) произносит ответ из 1–3 слов, глядя на детектива.", e: "Нельзя издавать ни единого звука или повторять слово без новой карты.", t: "Выбирай слова с чёткой артикуляцией («мама», «бомба», «молот», «вода»)." },
+      { n: "2. Потусторонний рисунок (Рукой детектива)", c: "Рисование", p: "Рукой игрока", o: "Призрак берёт руку детектива с маркером и водит ею по листу, рисуя подсказку.", e: "Запрещено писать буквы, цифры и математические знаки!", t: "Рисуй крупно и простыми силуэтами (нож, сердце, дом, машина)." },
+      { n: "3. Призрачный художник (Рисунок вслепую)", c: "Рисование", p: "С закрытыми глазами", o: "Призрак закрывает глаза и сам рисует образ на листе.", e: "Буквы и цифры запрещены. Нельзя поправлять лист второй рукой.", t: "Старайся не отрывать маркер от бумаги, чтобы контур не разъехался." },
+      { n: "4. Узелки на память (Две верёвочки)", c: "Тактильный", p: "2 шнурка разной длины", o: "Призрак выкладывает на столе силуэт предмета или сцены из двух верёвочек.", e: "Нельзя складывать буквы/цифры и двигать шнурки как анимацию.", t: "Длинным шнурком задай контур места/тела, коротким — главную деталь." },
+      { n: "5. Прикосновение из темноты (Рисунок на спине)", c: "Тактильный", p: "Пальцем по спине", o: "Призрак пальцем рисует простой символ на спине детектива.", e: "Строго запрещено писать буквы и цифры на спине!", t: "Рисуй размашисто от лопаток до поясницы с уверенным нажимом." },
+      { n: "6. Карты Таро (Выбор до 3 карт)", c: "Ассоциации", p: "До 3 карт Таро", o: "Призрак выкладывает перед детективами от 1 до 3 карт Таро из руки.", e: "Нельзя тыкать пальцем в мелкие детали на иллюстрации.", t: "Раскладывай 3 карты слева направо как историю: «Кто → Чем → Причина»." },
+      { n: "7. Спиритическая доска (Уиджа)", c: "Буквы", p: "1 слово по буквам", o: "Призрак водит планшеткой по доске, указывая буквы одного слова-ответа.", e: "Только ОДНО слово без пробелов. Делай паузу после каждой буквы.", t: "Береги доску под самый сложный элемент дела (имя или редкое орудие)." },
+      { n: "8. Крик баньши / Шкала призрака", c: "Шкала", p: "От − до +", o: "Призрак ставит маркер на шкале интенсивности от минимума до максимума.", e: "Маркер ставится в одно положение и не двигается туда-сюда.", t: "Лучше всего подходит для вопросов «Насколько...»." },
+      { n: "9. Пантомима / Зеркало призрака", c: "Жесты", p: "Жесты без звука", o: "Призрак молча показывает действие или эмоцию мимикой и жестами.", e: "Нельзя показывать на реальные предметы в комнате или игроков.", t: "Сначала покажи, кем ты был в сцене (жертвой или убийцей), затем — действие." },
+      { n: "5 вопросов расследования и 2 попытки", c: "Правила победы", p: "Кто • Где • Как • Почему • Орудие", o: "Для победы нужно назвать все 5 элементов дела. При ошибке Призрак говорит только число угаданных пунктов (например, «3 из 5»).", e: "У каждого детектива всего 2 попытки обвинения за всю партию!", t: "Не гадайте наугад на первых ходах — сначала соберите минимум 3–4 точные улики." }
+    ];
+
+    const QUESTIONS = [
+      { cat: "👤 Личность (Кто?)", q: "Кем убийца приходился жертве (родственник, коллега, незнакомец)?" },
+      { cat: "👤 Личность (Кто?)", q: "Насколько хорошо жертва знала убийцу?" },
+      { cat: "📍 Место (Где?)", q: "Это произошло в помещении или на улице?" },
+      { cat: "📍 Место (Где?)", q: "Что необычного находилось рядом с телом?" },
+      { cat: "🔪 Орудие и способ (Чем и Как?)", q: "Какой предмет стал орудием убийства?" },
+      { cat: "🔪 Орудие и способ (Чем и Как?)", q: "Насколько громким или заметным был момент убийства?" },
+      { cat: "💔 Мотив (Почему?)", q: "Что стало главной причиной: деньги, ревность, месть, страх или случайность?" },
+      { cat: "💔 Мотив (Почему?)", q: "Что убийца сделал сразу после преступления?" }
+    ];
+
+    const SHORT_METHODS = ["Шёпот без звука","Рисунок рукой","Рисунок вслепую","Две верёвочки","Рисунок на спине","Карты Таро","Спиритическая доска","Шкала призрака","Пантомима"];
+    let pCount = 2;
+    let state = JSON.parse(localStorage.getItem("pd_state_v1") || "null") || {
+      title: "", attempts: 0, cards: 12,
+      clues: { who:{v:"",s:"guess",n:""}, where:{v:"",s:"guess",n:""}, how:{v:"",s:"guess",n:""}, why:{v:"",s:"guess",n:""}, weapon:{v:"",s:"guess",n:""} },
+      used: {}, asked: {}
+    };
+    const save = () => { try { localStorage.setItem("pd_state_v1", JSON.stringify(state)); } catch(_){} };
+    const esc = s => (s||"").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");
+
+    const themes = ["dark","grimoire","minimal"];
+    let tIdx = 0;
+    function cycleTheme() {
+      tIdx = (tIdx + 1) % themes.length;
+      document.body.setAttribute("data-theme", themes[tIdx]);
+    }
+    function openModal() { document.getElementById("gamesModal").classList.add("open"); }
+    function closeModal() { document.getElementById("gamesModal").classList.remove("open"); }
+
+    function switchTab(t) {
+      document.querySelectorAll(".tab-btn").forEach(b => b.classList.toggle("active", b.dataset.t === t));
+      document.querySelectorAll(".tab-panel").forEach(p => p.classList.toggle("active", p.id === "panel-" + t));
+    }
+
+    function renderMethods() {
+      const q = document.getElementById("searchInp").value.trim().toLowerCase().replace(/ё/g,"е");
+      document.getElementById("clrBtn").classList.toggle("visible", q.length > 0);
+      const list = q ? METHODS.filter(m => (m.n+" "+m.c+" "+m.o+" "+m.e+" "+m.t).toLowerCase().replace(/ё/g,"е").includes(q)) : METHODS;
+      document.getElementById("methodsList").innerHTML = list.map((m, i) => `
+        <div class="card">
+          <div class="card-head" onclick="const b=document.getElementById('mb-${i}');b.style.display=b.style.display==='none'?'grid':'none'">
+            <div>
+              <div class="card-title">${esc(m.n)}</div>
+              <div class="badge-row"><span>${esc(m.c)}</span><span class="badge-pill">${esc(m.p)}</span></div>
+            </div>
+            <span style="color:var(--muted);">▾</span>
+          </div>
+          <div class="card-body" id="mb-${i}" style="${q && list.length<=2 ? "" : "display:none;"}">
+            <div class="detail-block"><div class="detail-lbl">Как работает</div><div>${esc(m.o)}</div></div>
+            <div class="detail-block warn"><div class="detail-lbl">Запреты</div><div>${esc(m.e)}</div></div>
+            <div class="detail-block ok"><div class="detail-lbl">Совет</div><div>${esc(m.t)}</div></div>
+          </div>
+        </div>
+      `).join("") || '<div class="card">Ничего не найдено</div>';
+    }
+
+    function renderGuide() {
+      const duo = pCount === 2;
+      document.getElementById("panel-guide").innerHTML = `
+        <div class="guide-card">
+          <div class="guide-head">1. Подготовка (2–6 игроков)</div>
+          <div class="guide-body">
+            <div class="setup-widget">
+              <div style="font-size:12.5px;font-weight:700;">Сколько человек играет:</div>
+              <div class="pills-row">
+                ${[2,3,4,5,6].map(n => `<button type="button" class="gp-btn ${pCount===n?'active':''}" onclick="pCount=${n};renderGuide()">${n}</button>`).join("")}
+              </div>
+              <div class="stats-grid">
+                <div class="stat-box"><div class="stat-val">${duo ? "Кооператив" : "Каждый за себя"}</div><div class="stat-lbl">${duo ? "1 Призрак + 1 Детектив" : "1 Призрак + "+(pCount-1)+" сыщиков"}</div></div>
+                <div class="stat-box"><div class="stat-val">${duo ? "2 общие попытки" : "По 2 попытки"}</div><div class="stat-lbl">На окончательное обвинение</div></div>
+                <div class="stat-box"><div class="stat-val">${duo ? "7 карт (12 в деле)" : "По 2 карты"}</div><div class="stat-lbl">Карты взаимодействия</div></div>
+                <div class="stat-box"><div class="stat-val">5 ответов</div><div class="stat-lbl">Кто • Где • Как • Почему • Орудие</div></div>
+              </div>
+            </div>
+            <ol style="padding-left:18px;margin:10px 0 0;">
+              <li><strong>Призрак</strong> тайно читает историю дела (5 ключевых слов подчёркнуты) и зачитывает вслух только завязку и пол жертвы.</li>
+              <li><strong>В свой ход детектив</strong> либо задаёт открытый вопрос (не «Да/Нет») и отдаёт карту способа, либо пытается назвать все 5 ответов.</li>
+              <li><strong>Запреты Призрака:</strong> нельзя говорить, мычать, кивать, показывать на людей/вещи в комнате и писать буквы/цифры (кроме спиритической доски).</li>
+            </ol>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderNotebook() {
+      const defs = [
+        { k:"who", t:"👤 1. КТО убийца?" },
+        { k:"where", t:"📍 2. ГДЕ произошло?" },
+        { k:"how", t:"⚡ 3. КАК убили?" },
+        { k:"why", t:"💔 4. ПОЧЕМУ (мотив)?" },
+        { k:"weapon", t:"🔪 5. ОРУДИЕ убийства" }
+      ];
+      const okCnt = Object.values(state.clues).filter(c => c.s === "ok" && c.v.trim()).length;
+      document.getElementById("panel-notebook").innerHTML = `
+        <div class="card" style="border-left-color:var(--ok);">
+          <input type="text" class="pd-input" placeholder="Название дела / заметка..." value="${esc(state.title)}" oninput="state.title=this.value;save()" />
+          <div style="display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px;margin-top:8px;font-size:12px;color:var(--muted);">
+            <span>✅ Уверены: <strong>${okCnt}/5</strong></span>
+            <span>🎯 Попыток: <strong>${state.attempts}/2</strong>
+              <button class="mini-btn" onclick="state.attempts=Math.max(0,state.attempts-1);save();renderNotebook()">−</button>
+              <button class="mini-btn" onclick="state.attempts=Math.min(2,state.attempts+1);save();renderNotebook()">+</button>
+            </span>
+            <span>🃏 Карт: <strong>${state.cards}</strong>
+              <button class="mini-btn" onclick="state.cards=Math.max(0,state.cards-1);save();renderNotebook()">−</button>
+              <button class="mini-btn" onclick="state.cards=Math.min(20,state.cards+1);save();renderNotebook()">+</button>
+            </span>
+          </div>
+        </div>
+        <div class="pd-grid">
+          ${defs.map(d => {
+            const c = state.clues[d.k];
+            return `
+              <div class="card" style="border-left-color:${c.s==='ok'?'var(--ok)':'var(--accent)'};">
+                <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
+                  <strong style="font-size:13.5px;">${d.t}</strong>
+                  <div style="display:flex;gap:4px;">
+                    <button class="st-btn ${c.s==='guess'?'active guess':''}" onclick="state.clues['${d.k}'].s='guess';save();renderNotebook()">Версия</button>
+                    <button class="st-btn ${c.s==='ok'?'active ok':''}" onclick="state.clues['${d.k}'].s='ok';save();renderNotebook()">Точно</button>
+                  </div>
+                </div>
+                <input type="text" class="pd-input" placeholder="Ключевое слово..." value="${esc(c.v)}" oninput="state.clues['${d.k}'].v=this.value;save()" />
+                <textarea class="pd-textarea" placeholder="Подсказки Призрака..." oninput="state.clues['${d.k}'].n=this.value;save()">${esc(c.n)}</textarea>
+              </div>
+            `;
+          }).join("")}
+        </div>
+        <div class="card" style="margin-top:8px;">
+          <div style="font-size:12px;font-weight:800;color:var(--muted);margin-bottom:7px;">🔮 ИСПОЛЬЗОВАННЫЕ СПОСОБЫ</div>
+          <div class="pd-grid">
+            ${SHORT_METHODS.map((nm, i) => `
+              <div class="method-chip ${state.used[i]?'used':''}" onclick="state.used[${i}]=!state.used[${i}];save();renderNotebook()">
+                <span>${esc(nm)}</span>
+                <strong style="color:${state.used[i]?'var(--accent-2)':'var(--muted)'};">${state.used[i]?'✓':'○'}</strong>
+              </div>
+            `).join("")}
+          </div>
+        </div>
+        <button type="button" class="reset-btn" onclick="localStorage.removeItem('pd_state_v1');location.reload()">🧹 Очистить блокнот</button>
+      `;
+    }
+
+    function renderQuestions() {
+      const groups = {};
+      QUESTIONS.forEach((it, idx) => { (groups[it.cat] = groups[it.cat] || []).push({...it, idx}); });
+      document.getElementById("panel-questions").innerHTML = Object.entries(groups).map(([cat, arr]) => `
+        <div class="card">
+          <div style="font-size:12px;font-weight:800;color:var(--muted);margin-bottom:7px;">${esc(cat)}</div>
+          <div style="display:grid;gap:6px;">
+            ${arr.map(q => `
+              <div class="q-item ${state.asked[q.idx]?'asked':''}" onclick="state.asked[${q.idx}]=!state.asked[${q.idx}];save();renderQuestions()">
+                <span>${esc(q.q)}</span>
+                <strong style="color:${state.asked[q.idx]?'var(--ok)':'var(--accent-2)'};">${state.asked[q.idx]?'✓':'○'}</strong>
+              </div>
+            `).join("")}
+          </div>
+        </div>
+      `).join("");
+    }
+
+    if (window.Telegram && window.Telegram.WebApp) { window.Telegram.WebApp.ready(); window.Telegram.WebApp.expand(); }
+    renderMethods(); renderGuide(); renderNotebook(); renderQuestions();
+  </script>
+</body>
+</html>
